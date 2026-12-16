@@ -578,9 +578,10 @@ function playSound(id){
   var a=snd(); if(!a) return;
   a.src=item.f; a.loop=true;
   a.volume=(st.settings&&st.settings.vol!=null)? st.settings.vol : 0.6;
+  curSound=item; onPlaying(item);
   var pr=a.play();
-  if(pr&&pr.then){ pr.then(function(){ onPlaying(item); },function(){ toast('المتصفح منع التشغيل، دوسي تاني'); }); }
-  else { onPlaying(item); }
+  if(pr&&pr.then){ pr.then(function(){ if(location.hash.indexOf('support/sounds')>=0) render(); },function(){ curSound=null; updateMini(); toast('المتصفح منع التشغيل، دوسي تاني'); }); }
+  else { if(location.hash.indexOf('support/sounds')>=0) render(); }
 }
 function onPlaying(item){
   curSound=item; st.settings=st.settings||{}; st.settings.sound=item.id; save();
@@ -605,8 +606,8 @@ function setSleep(min){
 function clearSleep(){ if(sleepTimer){ clearInterval(sleepTimer); sleepTimer=null; } sleepEnds=0; }
 function updateMini(){
   var m=document.getElementById('mini'); if(!m) return;
-  if(!curSound){ m.hidden=true; m.innerHTML=''; return; }
-  m.hidden=false;
+  if(!curSound){ m.hidden=true; m.innerHTML=''; document.body.classList.remove('has-mini'); return; }
+  m.hidden=false; document.body.classList.add('has-mini');
   var extra='';
   if(sleepEnds){ var l=Math.max(0,Math.ceil((sleepEnds-Date.now())/1000)); extra='<span class="mtimer">'+Math.floor(l/60)+':'+String(l%60).padStart(2,'0')+'</span>'; }
   m.innerHTML='<span class="mname">'+esc(curSound.n)+'</span>'+extra+'<button class="mstop" data-action="snd-stop">إيقاف</button>';
