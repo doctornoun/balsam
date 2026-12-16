@@ -70,6 +70,23 @@ function unlock(name, code){
   });
 }
 
+/* ---------- themes ---------- */
+var THEMES=[
+  {id:'sky', n:'سماوي (الأساسي)'},
+  {id:'rose', n:'وردي'},
+  {id:'violet', n:'بنفسجي'},
+  {id:'gold', n:'ذهبي'},
+  {id:'sand', n:'رملي'},
+  {id:'mint', n:'نعناعي'}
+];
+function applyTheme(id){
+  var ok=THEMES.some(function(t){return t.id===id;});
+  var t=ok? id : 'sky';
+  document.documentElement.setAttribute('data-theme', t);
+  var m=document.querySelector('meta[name=theme-color]');
+  if(m){ var c=getComputedStyle(document.documentElement).getPropertyValue('--bg-1').trim(); if(c) m.setAttribute('content',c); }
+}
+
 /* ---------- nav ---------- */
 var TABS=[
   {id:'today', label:'النهارده'},
@@ -88,7 +105,8 @@ function render(){
   var view=parts[0]||'today';
   var sub=parts[1]||'';
   var html='';
-  if(view==='admin'){ html=renderAdmin(); }
+  if(view==='settings'){ html=renderSettings(); }
+  else if(view==='admin'){ html=renderAdmin(); }
   else if(view==='today'){ html=renderToday(); }
   else if(view==='learn'){ html=renderLearn(sub); }
   else if(view==='food'){ html=renderFood(); }
@@ -315,6 +333,22 @@ function weekSummary(){
   return '<div class="grid3" style="margin-bottom:10px"><div class="stat"><b>'+(sum/n).toFixed(1)+'</b><span>متوسط الألم</span></div><div class="stat"><b>'+fl+'</b><span>أيام فلير</span></div><div class="stat"><b>'+n+'</b><span>أيام مسجلة</span></div></div>'+rows;
 }
 
+/* ---------- SETTINGS ---------- */
+function renderSettings(){
+  var cur=(st.settings&&st.settings.theme)||'sky';
+  var sw=THEMES.map(function(t){
+    return '<button class="swatch" data-action="theme" data-theme="'+t.id+'" aria-pressed="'+(cur===t.id)+'">'
+      +'<span class="chip-preview sw-'+t.id+'"></span><span>'+esc(t.n)+'</span></button>';
+  }).join('');
+  var html='<button class="linkbtn" data-action="back">→ رجوع</button><h1>الإعدادات</h1>';
+  html+='<div class="card"><h3 style="margin-top:0">الثيمات</h3><p class="tiny muted">نفس الشكل، ألوان مختلفة. اختيارك بيتحفظ على تليفونك.</p><div class="themes">'+sw+'</div></div>';
+  html+='<div class="card tight"><div class="row between"><b>تثبيت التطبيق</b><button class="btn sm" data-action="install">تثبيت</button></div></div>';
+  html+='<div class="card"><h3 style="margin-top:0">عن التطبيق</h3><p class="tiny">بلسم تطبيق توعية ودعم ومتابعة. المحتوى مبني على مصادر منشورة: NHS، NICE NG193 (٢٠٢١)، EULAR 2017، ومراجعات منشورة عن التغذية في الفايبروميالجيا.</p>'
+    +'<p class="disclaim" style="margin-top:8px">'+esc(C.disclaimer)+'</p></div>';
+  html+='<div class="card tight"><div class="row between"><span class="tiny muted">دخول المسؤولة</span><button class="linkbtn" data-action="open-admin">دخول</button></div></div>';
+  return html;
+}
+
 /* ---------- ADMIN ---------- */
 function renderAdmin(){
   if(!isAdmin()){
@@ -399,6 +433,8 @@ document.addEventListener('click',function(e){
     draft.flare=!!($('#flarechk')&&$('#flarechk').checked);
     st.logs[todayKey()]=draft; save(); closeSheet(); toast('اتسجل ✓'); render(); return;
   }
+  if(a==='theme'){ st.settings=st.settings||{}; st.settings.theme=el.getAttribute('data-theme'); save(); applyTheme(st.settings.theme); render(); return; }
+  if(a==='install'){ doInstall(); return; }
   if(a==='paywall'){ go('#/mine'); return; }
   if(a==='open-unlock'){ unlockSheet(); return; }
   if(a==='open-admin'){ go('#/admin'); return; }
@@ -473,8 +509,9 @@ function doInstall(){
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded',function(){
   $('#btn-install-top').onclick=doInstall;
-  $('#btn-settings').onclick=function(){ go('#/mine'); };
+  $('#btn-settings').onclick=function(){ go('#/settings'); };
   $$('.tabbar button').forEach(function(b){ b.onclick=function(){ go('#/'+b.getAttribute('data-view')); }; });
+  applyTheme((st.settings&&st.settings.theme)||'sky');
   window.addEventListener('hashchange',render);
   render();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
