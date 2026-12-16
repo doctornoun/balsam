@@ -104,15 +104,18 @@ function render(){
   var parts=h.split('/');
   var view=parts[0]||'today';
   var sub=parts[1]||'';
+  var sub2=parts[2]||'';
   var html='';
   if(view==='settings'){ html=renderSettings(); }
   else if(view==='admin'){ html=renderAdmin(); }
   else if(view==='today'){ html=renderToday(); }
   else if(view==='learn'){ html=renderLearn(sub); }
   else if(view==='food'){ html=renderFood(); }
-  else if(view==='support'){ html=renderSupport(sub); }
+  else if(view==='support'){ html=renderSupport(sub,sub2); }
+  else if(view==='game'){ html=renderGame(sub); }
   else if(view==='mine'){ html=renderMine(); }
   else { html=renderToday(); }
+  if(typeof stopGame==='function') stopGame();
   $('#view').innerHTML='<div class="view">'+html+'</div>';
   $$('.tabbar button').forEach(function(b){
     var id=b.getAttribute('data-view');
@@ -286,15 +289,22 @@ function renderFood(){
 }
 
 /* ---------- SUPPORT ---------- */
-function renderSupport(sub){
-  if(sub==='breath') return breathView();
+function renderSupport(sub,sub2){
+  if(sub==='sounds') return soundsView();
+  if(sub==='adhkar') return adhkarView(sub2);
+  if(sub==='tasbeeh') return tasbeehView();
+  if(sub==='games') return gamesView();
+  if(sub==='breath') return breathView(sub2);
   if(sub==='ground') return groundView();
   if(sub==='panic') return article(C.panic.title, C.panic.intro, '<ul class="list">'+C.panic.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>', C.panic.warn);
   if(sub==='sleep') return article(C.sleep.title, C.sleep.intro, '<ul class="list check">'+C.sleep.items.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>', '');
   if(sub==='pace') return article(C.pacing.title, C.pacing.intro, '<ul class="list check">'+C.pacing.rules.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>', '');
   var html='<h1>دعمي</h1><p class="sub">أدوات صغيرة بتفرق في اليوم الصعب. دعم بسيط، مش علاج نفسي.</p><div class="tiles">';
-  html+=tile('t-turq','نفس عميق','٤ شهيق – ٢ حبس – ٦ زفير','#/support/breath','🌬');
-  html+=tile('t-violet','تأريض','٥-٤-٣-٢-١ خطوة خطوة','#/support/ground','🖐');
+  html+=tile('t-turq','أصوات تهدئة','مطر وبحر وضوضاء للنوم','#/support/sounds','🎧');
+  html+=tile('t-violet','تدريبات تنفّس','٤-٧-٨ وصندوق وبطني','#/support/breath','🌬');
+  html+=tile('t-gold','أذكار ومسبحة','صباح ومساء ووقت الضيق','#/support/adhkar','📿');
+  html+=tile('t-rose','ألعاب تهدئة','فقاعات ونقطة ورسم','#/support/games','🫧');
+  html+=tile('t-sky','تأريض','٥-٤-٣-٢-١ خطوة خطوة','#/support/ground','🖐');
   html+=tile('t-rose','نوبة قلق','خطوات وقت النوبة','#/support/panic','💗');
   html+=tile('t-sky','النوم','روتين قبل النوم','#/support/sleep','🌙');
   html+=tile('t-gold','ميزانية الطاقة','قفي قبل ما تخلصي','#/support/pace','🔋');
@@ -302,12 +312,23 @@ function renderSupport(sub){
   html+='<div class="card"><h3>'+esc(C.safety.title)+'</h3><ul class="list">'+C.safety.items.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
   return html;
 }
-var breathTimer=null;
-function breathView(){
-  return '<button class="linkbtn" data-action="back">→ رجوع</button><h1>نفس عميق</h1><p class="sub">'+esc(C.breath.intro)+'</p>'
+var breathTimer=null, breathCycles=0;
+function breathView(pid){
+  if(!pid){
+    var cards=C.breathPatterns.map(function(p){
+      return '<button class="acc" data-action="go" data-to="#/support/breath/'+p.id+'" style="width:100%;text-align:right"><div style="padding:14px 15px"><b>'+esc(p.n)+'</b><div class="tiny muted">'+esc(p.d)+'</div></div></button>';
+    }).join('');
+    return '<button class="linkbtn" data-action="back">→ رجوع</button><h1>تدريبات تنفّس</h1>'
+      +'<p class="sub">اختاري نمط، واقعدي ٣ دقايق. مفيش وعد بعلاج، بس التنفس البطيء بيهدي.</p>'
+      +cards;
+  }
+  var pat=null; C.breathPatterns.forEach(function(x){ if(x.id===pid) pat=x; });
+  if(!pat) return '<p class="empty">النمط مش موجود</p>';
+  return '<button class="linkbtn" data-action="back">→ رجوع</button><h1>'+esc(pat.n)+'</h1><p class="sub">'+esc(pat.d)+'</p>'
    +'<div class="card center"><div class="breath-stage"><div class="breath-orb" id="orb">ابدأي</div></div>'
    +'<div class="timerbig" id="bcount">—</div>'
-   +'<button class="btn turq" id="bstart" style="margin-top:12px">ابدأي التمرين</button>'
+   +'<p class="tiny muted" id="bcyc">دورات: ٠</p>'
+   +'<button class="btn turq" id="bstart" data-pattern="'+pat.id+'" style="margin-top:8px">ابدأي</button>'
    +'<button class="btn alt sm" id="bstop" style="width:100%;margin-top:8px">وقفي</button></div>';
 }
 function groundView(){
@@ -448,8 +469,12 @@ function redAlert(){
 
 /* ---------- events ---------- */
 function bindView(){
-  if($('#bstart')) { $('#bstart').onclick=startBreath; }
-  if($('#bstop')) { $('#bstop').onclick=stopBreath; }
+  var bs=$('#bstart');
+  if(bs){ bs.onclick=function(){ startBreath(bs.getAttribute('data-pattern')); }; }
+  var bst=$('#bstop'); if(bst){ bst.onclick=stopBreath; }
+  var vol=$('#vol');
+  if(vol){ vol.oninput=function(){ var a=snd(); var v=parseFloat(vol.value); if(a){ a.volume=v; } st.settings=st.settings||{}; st.settings.vol=v; save(); var l=document.getElementById('vlab'); if(l) l.textContent=Math.round(v*100)+'%'; }; }
+  if(typeof initGame==='function') initGame();
 }
 document.addEventListener('click',function(e){
   var el=e.target.closest('[data-action]');
@@ -471,6 +496,16 @@ document.addEventListener('click',function(e){
   }
   if(a==='theme'){ st.settings=st.settings||{}; st.settings.theme=el.getAttribute('data-theme'); save(); applyTheme(st.settings.theme); render(); return; }
   if(a==='install'){ doInstall(); return; }
+  if(a==='snd'){ var sid=el.getAttribute('data-id'); if(curSound && curSound.id===sid){ stopSound(); } else { playSound(sid); } go('#/support/sounds'); return; }
+  if(a==='snd-stop'){ stopSound(); go('#/support/sounds'); return; }
+  if(a==='sleeptimer'){ setSleep(parseInt(el.getAttribute('data-min'),10)||0); toast('اتظبط المؤقت'); go('#/support/sounds'); return; }
+  if(a==='dhikr'){ var gg=el.getAttribute('data-g'), idx=+el.getAttribute('data-i'); var pr=adhkarProg(gg); pr[idx]=(pr[idx]||0)+1; save(); if(navigator.vibrate) try{navigator.vibrate(12);}catch(e3){} render(); return; }
+  if(a==='ts-tap'){ var tt=tasbeehState(); tt.count++; tt.total++; save(); if(navigator.vibrate) try{navigator.vibrate(12);}catch(e4){} render(); return; }
+  if(a==='ts-reset'){ var t2=tasbeehState(); t2.count=0; save(); render(); return; }
+  if(a==='ts-dhikr'){ var t3=tasbeehState(); t3.dhikr=+el.getAttribute('data-i'); save(); render(); return; }
+  if(a==='ts-target'){ var t4=tasbeehState(); t4.target=+el.getAttribute('data-n'); save(); render(); return; }
+  if(a==='drw-color'){ if(window.__drw) window.__drw.ctx.strokeStyle=el.getAttribute('data-c'); return; }
+  if(a==='drw-clear'){ if(window.__drw){ var dd=window.__drw; dd.ctx.clearRect(0,0,dd.W,dd.H); } return; }
   if(a==='paywall'){ go('#/mine'); return; }
   if(a==='open-unlock'){ unlockSheet(); return; }
   if(a==='open-admin'){ go('#/admin'); return; }
@@ -511,21 +546,292 @@ function unlockSheet(){
   };
 }
 var bTimer=null;
-function startBreath(){
+function startBreath(pid){
   stopBreath();
-  var orb=$('#orb'), cnt=$('#bcount'), phases=C.breath.phases, i=0, left=phases[0].sec;
+  var pat=null; C.breathPatterns.forEach(function(x){ if(x.id===pid) pat=x; });
+  if(!pat) pat=C.breathPatterns[0];
+  var phases=pat.phases, i=0, left=phases[0].s;
+  breathCycles=0;
+  var orb=$('#orb'), cnt=$('#bcount'), cyc=$('#bcyc');
   function tick(){
     var ph=phases[i];
-    orb.className='breath-orb '+ph.k;
-    orb.textContent=ph.label;
-    cnt.textContent=left;
-    if(left<=0){ i=(i+1)%phases.length; left=phases[i].sec; }
-    else left--;
+    if(orb){ orb.className='breath-orb '+ph.k; orb.textContent=ph.l; }
+    if(cnt) cnt.textContent=left;
+    if(left<=0){
+      i=(i+1)%phases.length;
+      if(i===0){ breathCycles++; if(cyc) cyc.textContent='دورات: '+breathCycles; if(navigator.vibrate) try{navigator.vibrate(30);}catch(e){} }
+      left=phases[i].s;
+    } else left--;
   }
   tick();
-  bTimer=setInterval(tick,1000);
+  breathTimer=setInterval(tick,1000);
 }
-function stopBreath(){ if(bTimer){ clearInterval(bTimer); bTimer=null; } var o=$('#orb'); if(o){ o.className='breath-orb'; o.textContent='ابدأي'; } var c=$('#bcount'); if(c) c.textContent='—'; }
+function stopBreath(){ if(breathTimer){ clearInterval(breathTimer); breathTimer=null; } var o=$('#orb'); if(o){ o.className='breath-orb'; o.textContent='ابدأي'; } var c=$('#bcount'); if(c) c.textContent='—'; }
+
+
+/* ---------- audio engine ---------- */
+var sndEl=null, sleepTimer=null, sleepEnds=0, curSound=null;
+function snd(){ if(!sndEl) sndEl=document.getElementById('snd'); return sndEl; }
+function playSound(id){
+  var item=null; C.sounds.items.forEach(function(x){ if(x.id===id) item=x; });
+  if(!item) return;
+  var a=snd(); if(!a) return;
+  a.src=item.f; a.loop=true;
+  a.volume=(st.settings&&st.settings.vol!=null)? st.settings.vol : 0.6;
+  var pr=a.play();
+  if(pr&&pr.then){ pr.then(function(){ onPlaying(item); },function(){ toast('المتصفح منع التشغيل، دوسي تاني'); }); }
+  else { onPlaying(item); }
+}
+function onPlaying(item){
+  curSound=item; st.settings=st.settings||{}; st.settings.sound=item.id; save();
+  if('mediaSession' in navigator && window.MediaMetadata){ try{ navigator.mediaSession.metadata=new MediaMetadata({title:item.n, artist:'بلسم', album:'أصوات تهدئة'}); }catch(e){} }
+  updateMini();
+}
+function stopSound(){
+  var a=snd(); if(a){ try{ a.pause(); }catch(e){} a.removeAttribute('src'); try{ a.load(); }catch(e){} }
+  curSound=null; clearSleep(); updateMini();
+}
+function setSleep(min){
+  clearSleep();
+  if(!min){ updateMini(); return; }
+  sleepEnds=Date.now()+min*60000;
+  sleepTimer=setInterval(function(){
+    var left=Math.ceil((sleepEnds-Date.now())/1000);
+    if(left<=0){ stopSound(); toast('خلص وقت النوم'); }
+    updateMini();
+  },1000);
+  updateMini();
+}
+function clearSleep(){ if(sleepTimer){ clearInterval(sleepTimer); sleepTimer=null; } sleepEnds=0; }
+function updateMini(){
+  var m=document.getElementById('mini'); if(!m) return;
+  if(!curSound){ m.hidden=true; m.innerHTML=''; return; }
+  m.hidden=false;
+  var extra='';
+  if(sleepEnds){ var l=Math.max(0,Math.ceil((sleepEnds-Date.now())/1000)); extra='<span class="mtimer">'+Math.floor(l/60)+':'+String(l%60).padStart(2,'0')+'</span>'; }
+  m.innerHTML='<span class="mname">'+esc(curSound.n)+'</span>'+extra+'<button class="mstop" data-action="snd-stop">إيقاف</button>';
+}
+
+/* ---------- sounds ---------- */
+function soundsView(){
+  var vol=(st.settings&&st.settings.vol!=null)? st.settings.vol : 0.6;
+  var tiles=C.sounds.items.map(function(it){
+    var on=curSound && curSound.id===it.id;
+    return '<button class="snd-tile'+(on?' on':'')+'" data-action="snd" data-id="'+it.id+'"><span class="sic">'+(on?'❚❚':'▶')+'</span><b>'+esc(it.n)+'</b></button>';
+  }).join('');
+  var timers=C.sounds.timers.map(function(t){ return '<button class="chip" data-action="sleeptimer" data-min="'+t+'">'+t+' دقيقة</button>'; }).join('');
+  return '<button class="linkbtn" data-action="back">→ رجوع</button><h1>أصوات تهدئة</h1>'
+   +'<p class="sub">'+esc(C.sounds.lead)+'</p>'
+   +'<div class="sndgrid">'+tiles+'</div>'
+   +'<div class="card"><div class="row between"><b>مستوى الصوت</b><span class="tiny muted" id="vlab">'+Math.round(vol*100)+'%</span></div>'
+   +'<input id="vol" type="range" min="0" max="1" step="0.05" value="'+vol+'" class="rng"></div>'
+   +'<div class="card"><b>مؤقّت النوم</b><div class="chips" style="margin-top:8px">'+timers
+   +'<button class="chip" data-action="sleeptimer" data-min="0">إلغاء</button></div>'
+   +'<p class="tiny muted" style="margin-top:8px">'+esc(C.sounds.note)+'</p></div>';
+}
+
+/* ---------- adhkar ---------- */
+function adhkarProg(gid){
+  st.adhkar=st.adhkar||{};
+  var k=todayKey(); st.adhkar[k]=st.adhkar[k]||{};
+  st.adhkar[k][gid]=st.adhkar[k][gid]||[];
+  return st.adhkar[k][gid];
+}
+function adhkarView(gid){
+  if(!gid){
+    var cards=C.adhkar.groups.map(function(g){
+      var prog=adhkarProg(g.id), done=0;
+      g.items.forEach(function(it,i){ if((prog[i]||0)>=it.c) done++; });
+      return '<button class="acc" data-action="go" data-to="#/support/adhkar/'+g.id+'" style="width:100%;text-align:right"><div style="padding:14px 15px"><b>'+esc(g.n)+'</b><div class="tiny muted">'+done+' من '+g.items.length+' خلصوا</div></div></button>';
+    }).join('');
+    return '<button class="linkbtn" data-action="back">→ رجوع</button><h1>أذكار ومسبحة</h1>'
+     +'<p class="sub">'+esc(C.adhkar.lead)+'</p>'+cards
+     +'<button class="btn violet" style="margin-top:6px" data-action="go" data-to="#/support/tasbeeh">افتحي المسبحة</button>';
+  }
+  var g=null; C.adhkar.groups.forEach(function(x){ if(x.id===gid) g=x; });
+  if(!g) return '<p class="empty">المجموعة مش موجودة</p>';
+  var prog=adhkarProg(g.id);
+  var items=g.items.map(function(it,i){
+    var c=prog[i]||0, done=c>=it.c;
+    return '<div class="dhikr'+(done?' done':'')+'"><p class="dt">'+esc(it.t)+'</p>'
+      +'<div class="row between"><span class="tiny muted">'+esc(it.s)+'</span>'
+      +'<button class="taps" data-action="dhikr" data-g="'+g.id+'" data-i="'+i+'">'+(done?'✓':'+')+' '+c+'/'+it.c+'</button></div></div>';
+  }).join('');
+  return '<button class="linkbtn" data-action="back">→ رجوع</button><h1>'+esc(g.n)+'</h1>'
+   +'<p class="sub">دوسي على العدّاد مع كل ذكر. التقدم بيتصفّر كل يوم.</p>'
+   +'<div class="card">'+items+'</div>';
+}
+
+/* ---------- tasbeeh ---------- */
+function tasbeehState(){
+  st.tasbeeh=st.tasbeeh||{};
+  var k=todayKey();
+  if(st.tasbeeh.date!==k){ st.tasbeeh={date:k, count:0, total:st.tasbeeh.total||0, dhikr:st.tasbeeh.dhikr||0, target:st.tasbeeh.target||33}; }
+  return st.tasbeeh;
+}
+function tasbeehView(){
+  var t=tasbeehState();
+  var dhikrs=C.adhkar.tasbeeh.map(function(d,i){ return '<button class="chip" data-action="ts-dhikr" data-i="'+i+'" aria-pressed="'+(t.dhikr===i)+'">'+esc(d.t)+'</button>'; }).join('');
+  var targets=[33,100,0].map(function(n){ return '<button class="chip" data-action="ts-target" data-n="'+n+'" aria-pressed="'+(t.target===n)+'">'+(n?n:'حر')+'</button>'; }).join('');
+  var pct=t.target? Math.min(100,Math.round(t.count/t.target*100)) : 0;
+  return '<button class="linkbtn" data-action="back">→ رجوع</button><h1>المسبحة</h1>'
+   +'<p class="sub">'+esc(C.adhkar.tasbeeh[t.dhikr].t)+'</p>'
+   +'<div class="card center"><div class="tsring" style="background:conic-gradient(var(--sky) '+(pct*3.6)+'deg, rgba(47,158,207,.15) '+(pct*3.6)+'deg)"><div class="tsinner" id="tsc">'+t.count+'</div></div>'
+   +'<p class="tiny muted">'+(t.target? ('الهدف '+t.target+' — '+pct+'%') : 'من غير هدف')+'</p>'
+   +'<button class="btn turq" data-action="ts-tap" style="margin-top:10px">سبّحي</button>'
+   +'<div class="row" style="gap:8px;margin-top:10px"><button class="btn alt sm" style="flex:1" data-action="ts-reset">تصفير</button>'
+   +'<span class="pill">النهارده: '+t.total+'</span></div></div>'
+   +'<div class="card"><b>الذكر</b><div class="chips" style="margin-top:8px">'+dhikrs+'</div>'
+   +'<b style="display:block;margin-top:12px">الهدف</b><div class="chips" style="margin-top:8px">'+targets+'</div></div>';
+}
+
+/* ---------- games ---------- */
+function gamesView(){
+  var cards=C.games.map(function(g){
+    return '<button class="acc" data-action="go" data-to="#/game/'+g.id+'" style="width:100%;text-align:right"><div style="padding:14px 15px"><b>'+esc(g.n)+'</b><div class="tiny muted">'+esc(g.d)+'</div></div></button>';
+  }).join('');
+  return '<button class="linkbtn" data-action="back">→ رجوع</button><h1>ألعاب تهدئة</h1>'
+   +'<p class="sub">حاجات بسيطة تشغلي بيها إيدك وعقلك لما النوبة تيجي.</p>'+cards;
+}
+function renderGame(id){
+  var back='<button class="linkbtn" data-action="back">→ رجوع</button>';
+  if(id==='circle'){
+    return back+'<h1>تنفّسي مع الدايرة</h1><p class="sub">خليكي مع الدايرة وهي بتكبر وتصغر، ٤–٧–٨.</p>'
+     +'<div class="card center"><div class="breath-stage"><div class="breath-orb" id="orb">ابدأي</div></div>'
+     +'<div class="timerbig" id="bcount">—</div><p class="tiny muted" id="bcyc">دورات: ٠</p>'
+     +'<button class="btn turq" id="bstart" data-pattern="478" style="margin-top:8px">ابدأي</button>'
+     +'<button class="btn alt sm" id="bstop" style="width:100%;margin-top:8px">وقفي</button></div>';
+  }
+  if(id==='draw'){
+    var cols=['#2f9ecf','#2fb9a3','#7a68d8','#e2728f','#d7a54a','#10344d'];
+    return back+'<h1>رسم حر</h1><p class="sub">مفيش قواعد. حرّكي صباعك وخلاص.</p>'
+     +'<canvas id="cv" class="cv drawcv"></canvas>'
+     +'<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">'
+     +cols.map(function(c){ return '<button class="swatchdot" data-action="drw-color" data-c="'+c+'" style="background:'+c+'"></button>'; }).join('')
+     +'<button class="btn alt sm" data-action="drw-clear" style="margin-right:auto">مسح</button></div>';
+  }
+  if(id==='bubbles'){
+    return back+'<h1>فرقعة فقاعات</h1><p class="sub">دوسي على الفقاعة تشوفها بتفرقع.</p>'
+     +'<canvas id="cv" class="cv"></canvas><p class="center pill" id="score">٠</p>';
+  }
+  if(id==='dot'){
+    return back+'<h1>تتبّع النقطة</h1><p class="sub">حطي صباعك على النقطة وسيبه معاها.</p>'
+     +'<canvas id="cv" class="cv"></canvas><p class="center pill" id="score">٠ ثانية</p>';
+  }
+  if(id==='rain'){
+    return back+'<h1>مطر تظبطيه</h1><p class="sub">زوّدي المطر وقلّليه، والصوت بيمشي معاه.</p>'
+     +'<canvas id="cv" class="cv"></canvas>'
+     +'<div class="card"><div class="row between"><b>شدة المطر</b><span class="tiny muted" id="rlab">٥٠%</span></div>'
+     +'<input id="rainint" type="range" min="0" max="1" step="0.05" value="0.5" class="rng"></div>';
+  }
+  return '<p class="empty">اللعبة مش موجودة</p>';
+}
+var gLoop=null;
+function stopGame(){ if(gLoop){ cancelAnimationFrame(gLoop); gLoop=null; } }
+function fitCv(cv){
+  var dpr=window.devicePixelRatio||1;
+  var w=cv.clientWidth||320, h=cv.clientHeight||280;
+  cv.width=w*dpr; cv.height=h*dpr;
+  var ctx=cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  return {ctx:ctx,w:w,h:h};
+}
+function initGame(){
+  var id=(location.hash||'').split('/')[2];
+  var cv=document.getElementById('cv');
+  if(!cv){ if(id==='rain'){ var ri0=document.getElementById('rainint'); if(!curSound) playSound('rain'); } return; }
+  if(id==='bubbles') return gameBubbles(cv);
+  if(id==='dot') return gameDot(cv);
+  if(id==='draw') return gameDraw(cv);
+  if(id==='rain') return gameRain(cv);
+}
+function gameBubbles(cv){
+  var f=fitCv(cv), ctx=f.ctx, W=f.w, H=f.h, bs=[], score=0;
+  var sc=document.getElementById('score');
+  function spawn(){ bs.push({x:Math.random()*W, y:H+30, r:14+Math.random()*22, v:0.5+Math.random()*1.1, hue:180+Math.random()*90}); }
+  for(var i=0;i<7;i++){ spawn(); bs[i].y=Math.random()*H; }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    bs.forEach(function(b){
+      b.y-=b.v;
+      if(b.y< -40){ b.y=H+30; b.x=Math.random()*W; }
+      var g=ctx.createRadialGradient(b.x-b.r*0.3,b.y-b.r*0.3,2,b.x,b.y,b.r);
+      g.addColorStop(0,'rgba(255,255,255,.9)'); g.addColorStop(1,'hsla('+b.hue+',80%,62%,.55)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.fill();
+      ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.stroke();
+    });
+    gLoop=requestAnimationFrame(draw);
+  }
+  cv.addEventListener('pointerdown',function(e){
+    var r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top;
+    for(var i=bs.length-1;i>=0;i--){ var b=bs[i]; if(Math.hypot(b.x-x,b.y-y)<b.r+8){ bs.splice(i,1); spawn(); score++; if(sc) sc.textContent=score; if(navigator.vibrate) try{navigator.vibrate(15);}catch(e2){} break; } }
+  });
+  draw();
+}
+function gameDot(cv){
+  var f=fitCv(cv), ctx=f.ctx, W=f.w, H=f.h, t=0, on=0, last=performance.now();
+  var sc=document.getElementById('score');
+  var px=0, py=0, has=false;
+  cv.addEventListener('pointermove',function(e){ var r=cv.getBoundingClientRect(); px=e.clientX-r.left; py=e.clientY-r.top; has=true; });
+  cv.addEventListener('pointerdown',function(e){ var r=cv.getBoundingClientRect(); px=e.clientX-r.left; py=e.clientY-r.top; has=true; });
+  cv.addEventListener('pointerleave',function(){ has=false; });
+  function draw(now){
+    var dt=(now-last)/1000; last=now; t+=dt*0.7;
+    var x=W/2+Math.sin(t)*W*0.32, y=H/2+Math.sin(t*1.6)*H*0.28;
+    if(has && Math.hypot(x-px,y-py)<46){ on+=dt; if(sc) sc.textContent=on.toFixed(0)+' ثانية'; }
+    ctx.clearRect(0,0,W,H);
+    ctx.beginPath(); ctx.arc(x,y,16,0,7); ctx.fillStyle='#7a68d8'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x,y,30,0,7); ctx.strokeStyle='rgba(122,104,216,.4)'; ctx.stroke();
+    if(has){ ctx.beginPath(); ctx.arc(px,py,10,0,7); ctx.fillStyle='rgba(47,158,207,.55)'; ctx.fill(); }
+    gLoop=requestAnimationFrame(draw);
+  }
+  gLoop=requestAnimationFrame(draw);
+}
+function gameDraw(cv){
+  var f=fitCv(cv), ctx=f.ctx, W=f.w, H=f.h;
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=4; ctx.strokeStyle='#2f9ecf';
+  var down=false, lx=0, ly=0;
+  cv.addEventListener('pointerdown',function(e){ down=true; var r=cv.getBoundingClientRect(); lx=e.clientX-r.left; ly=e.clientY-r.top; });
+  cv.addEventListener('pointerup',function(){ down=false; });
+  cv.addEventListener('pointerleave',function(){ down=false; });
+  cv.addEventListener('pointermove',function(e){
+    if(!down) return; var r=cv.getBoundingClientRect();
+    var x=e.clientX-r.left, y=e.clientY-r.top;
+    ctx.beginPath(); ctx.moveTo(lx,ly); ctx.lineTo(x,y); ctx.stroke(); lx=x; ly=y;
+  });
+  window.__drw={ctx:ctx,W:W,H:H};
+}
+function gameRain(cv){
+  var f=fitCv(cv), ctx=f.ctx, W=f.w, H=f.h, drops=[], intensity=0.5;
+  var ri=document.getElementById('rainint');
+  if(ri){ ri.oninput=function(){ intensity=parseFloat(ri.value); var l=document.getElementById('rlab'); if(l) l.textContent=Math.round(intensity*100)+'%'; if(curSound&&curSound.id==='rain'){ var a=snd(); if(a) a.volume=intensity; } }; }
+  if(!curSound || curSound.id!=='rain'){ playSound('rain'); }
+  for(var i=0;i<120;i++){ drops.push({x:Math.random()*W,y:Math.random()*H,l:8+Math.random()*16,v:2+Math.random()*4}); }
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+    var n=Math.round(drops.length*intensity);
+    ctx.strokeStyle='rgba(90,160,210,.55)'; ctx.lineWidth=1.5;
+    for(var i=0;i<n;i++){ var d=drops[i]; d.y+=d.v; if(d.y>H){ d.y=-10; d.x=Math.random()*W; }
+      ctx.beginPath(); ctx.moveTo(d.x,d.y); ctx.lineTo(d.x,d.y-d.l); ctx.stroke(); }
+    gLoop=requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+/* ---------- motiv ---------- */
+var motivTimer=null, motivShown=0;
+function startMotiv(){
+  if(motivTimer) return;
+  motivTimer=setInterval(function(){
+    if(document.hidden || motivShown>=3) return;
+    motivShown++; showMotiv();
+  }, 10*60000);
+}
+function showMotiv(){
+  var el=document.getElementById('motiv'); if(!el) return;
+  el.textContent=C.lines[Math.floor(Math.random()*C.lines.length)];
+  el.hidden=false; requestAnimationFrame(function(){ el.classList.add('show'); });
+  setTimeout(function(){ el.classList.remove('show'); setTimeout(function(){ el.hidden=true; },400); }, 9000);
+}
 
 /* ---------- install ---------- */
 var deferredPrompt=null;
@@ -550,6 +856,8 @@ document.addEventListener('DOMContentLoaded',function(){
   $('#btn-settings').onclick=function(){ go('#/settings'); };
   $$('.tabbar button').forEach(function(b){ b.onclick=function(){ go('#/'+b.getAttribute('data-view')); }; });
   applyTheme((st.settings&&st.settings.theme)||'sky');
+  startMotiv();
+  updateMini();
   window.addEventListener('hashchange',render);
   render();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
