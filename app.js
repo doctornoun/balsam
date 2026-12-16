@@ -133,6 +133,7 @@ function payCard(){
    + '<ul class="list check">'+C.pay.inside.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'
    + '<a class="btn" href="'+waLink(C.pay.waText)+'" target="_blank" rel="noopener">اشترك على واتساب</a>'
    + '<button class="btn alt sm" style="width:100%;margin-top:10px" data-action="open-unlock">عندي كود بالفعل</button>'
+   + '<p class="tiny muted" style="margin-top:10px">التفعيل في النسخة دي تجريبي، وكل اللي بتسجليه بيتحفظ على تليفونك بس.</p>'
    + '</div>';
 }
 function waLink(text){ return 'https://wa.me/'+WA+'?text='+encodeURIComponent(text); }
@@ -167,6 +168,7 @@ function renderToday(){
   html+=tile('t-violet','أنواع وأنماط','مفيش تصنيف رسمي، بس في زوايا','#/learn/types','🧩');
   html+=tile('t-rose','أعراض خفية','اللي مش باين للناس','#/learn/symptoms','👁');
   html+=tile('t-turq','التحاليل','استبعاد أسباب تانية','#/learn/tests','🧪');
+  html+=tile('t-rose','علامات متتجاهلهاش','أعراض محتاجة فحص فورًا','#/learn/redflags','⚠️');
   html+=tile('t-gold','أمراض مناعية','١٤ حالة بشرح مختصر','#/learn/auto','🛡');
   html+=tile('t-navy','المعامل','هنعلن المعامل الشريكة قريب','#/learn/labs','🏥');
   html+='</div>';
@@ -201,6 +203,7 @@ function renderLearn(sub){
     var rows=C.testsPage.items.map(function(x){return '<div class="testrow"><b>'+esc(x.n)+'</b><span>'+esc(x.w)+'</span></div>';}).join('');
     return article(C.testsPage.title,C.testsPage.lead,rows+'<a class="btn alt" style="margin-top:14px" href="#/learn/labs" data-action="go" data-to="#/learn/labs">المعامل</a>',C.testsPage.note);
   }
+  if(sub==='redflags') return renderRedFlags();
   if(sub==='auto') return renderAuto();
   if(sub && sub.indexOf('c-')===0){ return renderCondition(sub.slice(2)); }
   if(sub==='labs') return renderLabs();
@@ -210,6 +213,7 @@ function renderLearn(sub){
   html+=tile('t-violet','الأنواع','زوايا وصف الحالة','#/learn/types','🧩');
   html+=tile('t-rose','الأعراض','الظاهرة والخفية','#/learn/symptoms','👁');
   html+=tile('t-turq','التحاليل','اللي بتتطلب وليه','#/learn/tests','🧪');
+  html+=tile('t-rose','علامات متتجاهلهاش','أعراض محتاجة فحص فورًا','#/learn/redflags','⚠️');
   html+=tile('t-gold','أمراض مناعية','١٤ حالة','#/learn/auto','🛡');
   html+=tile('t-navy','المعامل','هنعلن المعامل الشريكة قريب','#/learn/labs','🏥');
   html+='</div><p class="disclaim">'+esc(C.disclaimer)+'</p>';
@@ -221,6 +225,18 @@ function article(title, lead, body, note){
    + '<div class="card">'+body+'</div>'
    + (note? '<p class="note">'+esc(note)+'</p>':'');
 }
+function renderRedFlags(){
+  var items=C.redflags.items.map(function(it){
+    return '<div class="rf"><b>'+esc(it.t)+'</b><p>'+esc(it.w)+'</p></div>';
+  }).join('');
+  return '<button class="linkbtn" data-action="back">→ رجوع</button>'
+   +'<h1>'+esc(C.redflags.title)+'</h1><p class="sub">'+esc(C.redflags.lead)+'</p>'
+   +'<div class="card rf-card">'+items+'</div>'
+   +'<div class="card emergency"><b>لو أي حاجة من دي حصلت</b><p>'+esc(C.redflags.emergency)+'</p>'
+   +'<a class="btn rose" href="tel:123">اتصلي بالإسعاف ١٢٣</a></div>'
+   +'<p class="note">'+esc(C.redflags.rule)+'</p>';
+}
+
 function renderAuto(){
   var items=C.autoimmune.items.map(function(it){
     return '<button class="acc" data-action="go" data-to="#/learn/c-'+it.id+'" style="width:100%;text-align:right"><div style="padding:14px 15px"><b>'+esc(it.n)+'</b><div class="tiny muted">'+esc(it.w)+'</div></div></button>';
@@ -406,10 +422,28 @@ function checkinBody(){
   s+='<div class="q"><label>أعراض النهارده (اختياري)</label><div class="chips">';
   C.symptoms.forEach(function(sy){ s+='<button class="chip" data-action="sym" data-id="'+sy.id+'" aria-pressed="'+(draft.sym.indexOf(sy.id)>=0)+'">'+esc(sy.label)+'</button>'; });
   s+='</div></div>';
+  s+='<div class="q"><label>حاجات لازم تتفحص (لو موجودة)</label><div class="chips redchips">';
+  C.redChips.forEach(function(sy){ s+='<button class="chip redchip" data-action="sym" data-id="'+sy.id+'" aria-pressed="'+(draft.sym.indexOf(sy.id)>=0)+'">'+esc(sy.label)+'</button>'; });
+  s+='</div></div>';
   s+='<div class="q"><label style="display:flex;gap:10px;align-items:center"><input type="checkbox" id="flarechk" '+(draft.flare?'checked':'')+' style="width:22px;height:22px"> النهارده فلير</label></div>';
   s+='<div class="q"><label>ملاحظة</label><textarea id="notev" placeholder="إيه اللي حصل النهارده؟">'+esc(draft.note||'')+'</textarea></div>';
   s+='<button class="btn" data-action="save-log">حفظ</button>';
   return s;
+}
+
+/* ---------- red flag rule ---------- */
+function needsCheck(log){
+  if(!log || !log.sym) return false;
+  var has=function(id){ return log.sym.indexOf(id)>=0; };
+  return has('chest') && (has('palp') || has('onesided'));
+}
+function redAlert(){
+  openSheet('<div class="sheet-head"><h2>وقفي لحظة</h2><button class="iconbtn" data-action="close">✕</button></div>'
+   +'<div class="card emergency" style="margin-top:6px"><b>ألم صدر مع خفقان أو تنميل في ناحية واحدة</b>'
+   +'<p>دي أعراض محتاجة فحص، مش حاجة تتفسّر بالفايبروميالجيا. الفايبروميالجيا مش تصريح تفسّري بيه كل عرض جديد.</p>'
+   +'<a class="btn rose" href="tel:123">اتصلي بالإسعاف ١٢٣</a>'
+   +'<p class="tiny" style="margin-top:10px">لو الأعراض خفيفة وبتعدي، اتصلي بدكتورك النهارده. لو في ضيق نفس، عرق بارد، أو إحساس إنك هتغمي عليكي، متستنيش.</p></div>'
+   +'<button class="btn alt" data-action="close">فهمت</button>');
 }
 
 /* ---------- events ---------- */
@@ -431,7 +465,9 @@ document.addEventListener('click',function(e){
   if(a==='save-log'){
     draft.note=($('#notev')||{}).value||'';
     draft.flare=!!($('#flarechk')&&$('#flarechk').checked);
-    st.logs[todayKey()]=draft; save(); closeSheet(); toast('اتسجل ✓'); render(); return;
+    st.logs[todayKey()]=draft; save(); closeSheet();
+    if(needsCheck(draft)){ redAlert(); } else { toast('اتسجل ✓'); }
+    render(); return;
   }
   if(a==='theme'){ st.settings=st.settings||{}; st.settings.theme=el.getAttribute('data-theme'); save(); applyTheme(st.settings.theme); render(); return; }
   if(a==='install'){ doInstall(); return; }
@@ -503,7 +539,9 @@ function doInstall(){
   openSheet('<div class="sheet-head"><h2>تثبيت التطبيق</h2><button class="iconbtn" data-action="close">✕</button></div>'
    +'<div class="q"><p><b>على أندرويد (كروم):</b> من القائمة (⋮) اختاري «إضافة إلى الشاشة الرئيسية».</p>'
    +'<p><b>على آيفون (سفاري):</b> زرار المشاركة ⬆️ ثم «إضافة إلى الشاشة الرئيسية».</p>'
-   +'<p class="tiny muted">لو فتحتي اللينك جوه انستجرام أو فيسبوك، التثبيت مش هيشتغل — افتحيه في كروم أو سفاري.</p></div>');
+   +'<p class="tiny muted">لو فتحتي اللينك جوه انستجرام أو فيسبوك، التثبيت مش هيشتغل — افتحيه في كروم أو سفاري.</p>'
+   +'<a class="btn turq" style="margin-top:6px" href="https://doctornoun.github.io/balsam/balsam.apk">تنزيل نسخة أندرويد (APK)</a>'
+   +'<p class="tiny muted" style="margin-top:8px">نسخة الأندرويد محتاجة إنترنت أول مرة، وبتفتح نفس التطبيق.</p></div>');
 }
 
 /* ---------- boot ---------- */
