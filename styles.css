@@ -426,3 +426,4 @@ html[data-theme="mint"]{
 .cv{width:100%;height:300px;border-radius:20px;background:rgba(255,255,255,.55);border:1px solid var(--line);touch-action:none;display:block}
 .drawcv{height:340px;background:rgba(255,255,255,.8)}
 .swatchdot{width:38px;height:38px;border-radius:50%;border:2px solid #fff;box-shadow:var(--shadow-sm);cursor:pointer}
+body.has-mini main{padding-bottom:calc(var(--tab-h) + 96px)}
