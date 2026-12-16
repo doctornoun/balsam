@@ -125,6 +125,7 @@ function render(){
   });
   window.scrollTo(0,0);
   bindView();
+  if(wantTimer>0){ wantTimer--; setTimeout(keepTimerVisible,120); }
 }
 
 /* ---------- shared bits ---------- */
@@ -496,7 +497,7 @@ document.addEventListener('click',function(e){
   }
   if(a==='theme'){ st.settings=st.settings||{}; st.settings.theme=el.getAttribute('data-theme'); save(); applyTheme(st.settings.theme); render(); return; }
   if(a==='install'){ doInstall(); return; }
-  if(a==='snd'){ var sid=el.getAttribute('data-id'); if(curSound && curSound.id===sid){ stopSound(); } else { playSound(sid); } go('#/support/sounds'); setTimeout(keepTimerVisible,120); return; }
+  if(a==='snd'){ var sid=el.getAttribute('data-id'); if(curSound && curSound.id===sid){ stopSound(); } else { playSound(sid); wantTimer=4; } go('#/support/sounds'); return; }
   if(a==='snd-stop'){ stopSound(); go('#/support/sounds'); return; }
   if(a==='sleeptimer'){ setSleep(parseInt(el.getAttribute('data-min'),10)||0); toast('اتظبط المؤقت'); go('#/support/sounds'); return; }
   if(a==='dhikr'){ var gg=el.getAttribute('data-g'), idx=+el.getAttribute('data-i'); var pr=adhkarProg(gg); pr[idx]=(pr[idx]||0)+1; save(); if(navigator.vibrate) try{navigator.vibrate(12);}catch(e3){} render(); return; }
@@ -570,7 +571,7 @@ function stopBreath(){ if(breathTimer){ clearInterval(breathTimer); breathTimer=
 
 
 /* ---------- audio engine ---------- */
-var sndEl=null, sleepTimer=null, sleepEnds=0, curSound=null;
+var sndEl=null, sleepTimer=null, sleepEnds=0, curSound=null, wantTimer=0;
 function snd(){ if(!sndEl) sndEl=document.getElementById('snd'); return sndEl; }
 function playSound(id){
   var item=null; C.sounds.items.forEach(function(x){ if(x.id===id) item=x; });
@@ -596,7 +597,7 @@ function keepTimerVisible(){
   var tc=document.getElementById('timercard'), m=document.getElementById('mini');
   if(!tc||!m||m.hidden) return;
   var mt=m.getBoundingClientRect().top, r=tc.getBoundingClientRect();
-  if(r.bottom>mt-10){ try{ tc.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ tc.scrollIntoView(); } }
+  if(r.bottom>mt-10){ wantTimer=0; try{ tc.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ tc.scrollIntoView(); } }
 }
 function setSleep(min){
   clearSleep();
