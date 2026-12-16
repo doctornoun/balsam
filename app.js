@@ -100,6 +100,7 @@ function render(){
     var id=b.getAttribute('data-view');
     var cur = (view===id) || (view==='admin' && id==='mine');
     b.setAttribute('aria-current', cur? 'true':'false');
+    if(id==='food' && !subActive()) b.classList.add('lockedtab'); else b.classList.remove('lockedtab');
   });
   window.scrollTo(0,0);
   bindView();
