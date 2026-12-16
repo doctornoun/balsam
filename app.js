@@ -723,7 +723,8 @@ function renderGame(id){
     return back+'<h1>مطر تظبطيه</h1><p class="sub">زوّدي المطر وقلّليه، والصوت بيمشي معاه.</p>'
      +'<canvas id="cv" class="cv"></canvas>'
      +'<div class="card"><div class="row between"><b>شدة المطر</b><span class="tiny muted" id="rlab">٥٠%</span></div>'
-     +'<input id="rainint" type="range" min="0" max="1" step="0.05" value="0.5" class="rng"></div>';
+     +'<input id="rainint" type="range" min="0" max="1" step="0.05" value="0.5" class="rng">'
+     +'<p class="tiny muted" style="margin-top:6px">حرّكي الشريط أو دوسي على الشاشة عشان يبدأ الصوت.</p></div>';
   }
   return '<p class="empty">اللعبة مش موجودة</p>';
 }
@@ -805,7 +806,14 @@ function gameRain(cv){
   var f=fitCv(cv), ctx=f.ctx, W=f.w, H=f.h, drops=[], intensity=0.5;
   var ri=document.getElementById('rainint');
   if(ri){ ri.oninput=function(){ intensity=parseFloat(ri.value); var l=document.getElementById('rlab'); if(l) l.textContent=Math.round(intensity*100)+'%'; if(curSound&&curSound.id==='rain'){ var a=snd(); if(a) a.volume=intensity; } }; }
-  if(!curSound || curSound.id!=='rain'){ playSound('rain'); }
+  var started=false;
+  function ensure(){
+    if(started) return; started=true;
+    if(!curSound || curSound.id!=='rain'){ playSound('rain'); }
+    var a=snd(); if(a) a.volume=intensity;
+  }
+  cv.addEventListener('pointerdown', ensure);
+  if(ri){ ri.addEventListener('pointerdown', ensure); ri.addEventListener('input', ensure); }
   for(var i=0;i<120;i++){ drops.push({x:Math.random()*W,y:Math.random()*H,l:8+Math.random()*16,v:2+Math.random()*4}); }
   function draw(){
     ctx.clearRect(0,0,W,H);
@@ -859,6 +867,7 @@ document.addEventListener('DOMContentLoaded',function(){
   applyTheme((st.settings&&st.settings.theme)||'sky');
   startMotiv();
   updateMini();
+  if(location.search.indexOf('debug=1')>=0){ window.__motiv=showMotiv; }
   window.addEventListener('hashchange',render);
   render();
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
