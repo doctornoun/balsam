@@ -384,3 +384,15 @@ html[data-theme="mint"]{
 .sw-gold{background:linear-gradient(135deg,#fdf3dc,#f9e9c6,#f4e7d8,#fdf6e8)}
 .sw-sand{background:linear-gradient(135deg,#faf4e2,#f6efd9,#f2ece2,#fbf6ea)}
 .sw-mint{background:linear-gradient(135deg,#e4f8f1,#d7f3ec,#e6f4f7,#eefaf6)}
+
+/* ---------- red flags ---------- */
+.rf{padding:12px 0;border-bottom:1px dashed rgba(200,60,60,.18)}
+.rf:last-child{border-bottom:0}
+.rf b{display:block;font-size:16px;color:#8c1f2a;margin-bottom:4px}
+.rf p{margin:0;font-size:14.5px}
+.rf-card{background:rgba(255,245,246,.85);border-color:rgba(226,114,143,.4)}
+.emergency{background:linear-gradient(160deg,#fff1f2,#ffe3e7);border:1.5px solid rgba(200,60,80,.4)}
+.emergency b{color:#8c1f2a;font-size:17px;display:block;margin-bottom:6px}
+.chips.redchips{gap:8px}
+.chip.redchip{border-color:rgba(200,60,80,.45);background:rgba(255,240,242,.9);color:#8c1f2a}
+.chip.redchip[aria-pressed="true"]{background:linear-gradient(135deg,#e2728f,#c13f5e);color:#fff;border-color:transparent}
