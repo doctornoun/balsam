@@ -7,6 +7,7 @@ var SALT='balsam-9f2c1a7d4b6e8c05-x7';
 var ADMIN_DEFAULT='ADM-K7M2Q9';
 var WA='201060713242';
 var B32='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+function cssv(n,fb){ try{ var v=getComputedStyle(document.documentElement).getPropertyValue(n).trim(); return v||fb; }catch(e){ return fb; } }
 
 /* ---------- state ---------- */
 var st = load();
@@ -684,7 +685,7 @@ function tasbeehView(){
   var pct=t.target? Math.min(100,Math.round(t.count/t.target*100)) : 0;
   return '<button class="linkbtn" data-action="back">→ رجوع</button><h1>المسبحة</h1>'
    +'<p class="sub">'+esc(C.adhkar.tasbeeh[t.dhikr].t)+'</p>'
-   +'<div class="card center"><div class="tsring" style="background:conic-gradient(var(--sky) '+(pct*3.6)+'deg, rgba(47,158,207,.15) '+(pct*3.6)+'deg)"><div class="tsinner" id="tsc">'+t.count+'</div></div>'
+   +'<div class="card center"><div class="tsring" style="background:conic-gradient(var(--sky) '+(pct*3.6)+'deg, var(--tint) '+(pct*3.6)+'deg)"><div class="tsinner" id="tsc">'+t.count+'</div></div>'
    +'<p class="tiny muted">'+(t.target? ('الهدف '+t.target+' — '+pct+'%') : 'من غير هدف')+'</p>'
    +'<button class="btn turq" data-action="ts-tap" style="margin-top:10px">سبّحي</button>'
    +'<div class="row" style="gap:8px;margin-top:10px"><button class="btn alt sm" style="flex:1" data-action="ts-reset">تصفير</button>'
@@ -711,7 +712,7 @@ function renderGame(id){
      +'<button class="btn alt sm" id="bstop" style="width:100%;margin-top:8px">وقفي</button></div>';
   }
   if(id==='draw'){
-    var cols=['#2f9ecf','#2fb9a3','#7a68d8','#e2728f','#d7a54a','#10344d'];
+    var cols=[cssv('--sky','#2f9ecf'),cssv('--turq','#2fb9a3'),cssv('--violet','#7a68d8'),cssv('--rose','#e2728f'),cssv('--gold','#d7a54a'),cssv('--navy','#10344d')];
     return back+'<h1>رسم حر</h1><p class="sub">مفيش قواعد. حرّكي صباعك وخلاص.</p>'
      +'<canvas id="cv" class="cv drawcv"></canvas>'
      +'<div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">'
@@ -756,7 +757,8 @@ function initGame(){
 function gameBubbles(cv){
   var f=fitCv(cv), ctx=f.ctx, W=f.w, H=f.h, bs=[], score=0;
   var sc=document.getElementById('score');
-  function spawn(){ bs.push({x:Math.random()*W, y:H+30, r:14+Math.random()*22, v:0.5+Math.random()*1.1, hue:180+Math.random()*90}); }
+  var pal=[cssv('--sky','#2f9ecf'),cssv('--turq','#2fb9a3'),cssv('--violet','#7a68d8')];
+  function spawn(){ bs.push({x:Math.random()*W, y:H+30, r:14+Math.random()*22, v:0.5+Math.random()*1.1, c:pal[Math.floor(Math.random()*pal.length)]}); }
   for(var i=0;i<7;i++){ spawn(); bs[i].y=Math.random()*H; }
   function draw(){
     ctx.clearRect(0,0,W,H);
@@ -764,9 +766,9 @@ function gameBubbles(cv){
       b.y-=b.v;
       if(b.y< -40){ b.y=H+30; b.x=Math.random()*W; }
       var g=ctx.createRadialGradient(b.x-b.r*0.3,b.y-b.r*0.3,2,b.x,b.y,b.r);
-      g.addColorStop(0,'rgba(255,255,255,.9)'); g.addColorStop(1,'hsla('+b.hue+',80%,62%,.55)');
-      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.fill();
-      ctx.strokeStyle='rgba(255,255,255,.7)'; ctx.stroke();
+      g.addColorStop(0,'rgba(255,255,255,.9)'); g.addColorStop(1,b.c);
+      ctx.globalAlpha=.6; ctx.fillStyle=g; ctx.beginPath(); ctx.arc(b.x,b.y,b.r,0,7); ctx.fill();
+      ctx.globalAlpha=.7; ctx.strokeStyle=cssv('--card-2','rgba(255,255,255,.7)'); ctx.stroke(); ctx.globalAlpha=1;
     });
     gLoop=requestAnimationFrame(draw);
   }
@@ -788,16 +790,17 @@ function gameDot(cv){
     var x=W/2+Math.sin(t)*W*0.32, y=H/2+Math.sin(t*1.6)*H*0.28;
     if(has && Math.hypot(x-px,y-py)<46){ on+=dt; if(sc) sc.textContent=on.toFixed(0)+' ثانية'; }
     ctx.clearRect(0,0,W,H);
-    ctx.beginPath(); ctx.arc(x,y,16,0,7); ctx.fillStyle='#7a68d8'; ctx.fill();
-    ctx.beginPath(); ctx.arc(x,y,30,0,7); ctx.strokeStyle='rgba(122,104,216,.4)'; ctx.stroke();
-    if(has){ ctx.beginPath(); ctx.arc(px,py,10,0,7); ctx.fillStyle='rgba(47,158,207,.55)'; ctx.fill(); }
+    ctx.globalAlpha=1; ctx.beginPath(); ctx.arc(x,y,16,0,7); ctx.fillStyle=cssv('--violet','#7a68d8'); ctx.fill();
+    ctx.globalAlpha=.4; ctx.beginPath(); ctx.arc(x,y,30,0,7); ctx.strokeStyle=cssv('--violet','#7a68d8'); ctx.stroke();
+    if(has){ ctx.globalAlpha=.55; ctx.beginPath(); ctx.arc(px,py,10,0,7); ctx.fillStyle=cssv('--sky','#2f9ecf'); ctx.fill(); }
+    ctx.globalAlpha=1;
     gLoop=requestAnimationFrame(draw);
   }
   gLoop=requestAnimationFrame(draw);
 }
 function gameDraw(cv){
   var f=fitCv(cv), ctx=f.ctx, W=f.w, H=f.h;
-  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=4; ctx.strokeStyle='#2f9ecf';
+  ctx.lineCap='round'; ctx.lineJoin='round'; ctx.lineWidth=4; ctx.strokeStyle=cssv('--sky','#2f9ecf');
   var down=false, lx=0, ly=0;
   cv.addEventListener('pointerdown',function(e){ down=true; var r=cv.getBoundingClientRect(); lx=e.clientX-r.left; ly=e.clientY-r.top; });
   cv.addEventListener('pointerup',function(){ down=false; });
