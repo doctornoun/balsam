@@ -496,7 +496,7 @@ document.addEventListener('click',function(e){
   }
   if(a==='theme'){ st.settings=st.settings||{}; st.settings.theme=el.getAttribute('data-theme'); save(); applyTheme(st.settings.theme); render(); return; }
   if(a==='install'){ doInstall(); return; }
-  if(a==='snd'){ var sid=el.getAttribute('data-id'); if(curSound && curSound.id===sid){ stopSound(); } else { playSound(sid); } go('#/support/sounds'); return; }
+  if(a==='snd'){ var sid=el.getAttribute('data-id'); if(curSound && curSound.id===sid){ stopSound(); } else { playSound(sid); } go('#/support/sounds'); setTimeout(keepTimerVisible,120); return; }
   if(a==='snd-stop'){ stopSound(); go('#/support/sounds'); return; }
   if(a==='sleeptimer'){ setSleep(parseInt(el.getAttribute('data-min'),10)||0); toast('اتظبط المؤقت'); go('#/support/sounds'); return; }
   if(a==='dhikr'){ var gg=el.getAttribute('data-g'), idx=+el.getAttribute('data-i'); var pr=adhkarProg(gg); pr[idx]=(pr[idx]||0)+1; save(); if(navigator.vibrate) try{navigator.vibrate(12);}catch(e3){} render(); return; }
@@ -592,6 +592,12 @@ function stopSound(){
   var a=snd(); if(a){ try{ a.pause(); }catch(e){} a.removeAttribute('src'); try{ a.load(); }catch(e){} }
   curSound=null; clearSleep(); updateMini();
 }
+function keepTimerVisible(){
+  var tc=document.getElementById('timercard'), m=document.getElementById('mini');
+  if(!tc||!m||m.hidden) return;
+  var mt=m.getBoundingClientRect().top, r=tc.getBoundingClientRect();
+  if(r.bottom>mt-10){ try{ tc.scrollIntoView({block:'center',behavior:'smooth'}); }catch(e){ tc.scrollIntoView(); } }
+}
 function setSleep(min){
   clearSleep();
   if(!min){ updateMini(); return; }
@@ -626,7 +632,7 @@ function soundsView(){
    +'<div class="sndgrid">'+tiles+'</div>'
    +'<div class="card"><div class="row between"><b>مستوى الصوت</b><span class="tiny muted" id="vlab">'+Math.round(vol*100)+'%</span></div>'
    +'<input id="vol" type="range" min="0" max="1" step="0.05" value="'+vol+'" class="rng"></div>'
-   +'<div class="card"><b>مؤقّت النوم</b><div class="chips" style="margin-top:8px">'+timers
+   +'<div class="card" id="timercard"><b>مؤقّت النوم</b><div class="chips" style="margin-top:8px">'+timers
    +'<button class="chip" data-action="sleeptimer" data-min="0">إلغاء</button></div>'
    +'<p class="tiny muted" style="margin-top:8px">'+esc(C.sounds.note)+'</p></div>';
 }
