@@ -239,6 +239,7 @@ function renderRedFlags(){
    +'<h1>'+esc(C.redflags.title)+'</h1><p class="sub">'+esc(C.redflags.lead)+'</p>'
    +'<div class="card rf-card">'+items+'</div>'
    +'<div class="card emergency"><b>لو أي حاجة من دي حصلت</b><p>'+esc(C.redflags.emergency)+'</p>'
+   +'<p class="tiny" style="margin-top:8px"><b>'+esc(C.redflags.disclaimer)+'</b></p>'
    +'<a class="btn rose" href="tel:123">اتصلي بالإسعاف ١٢٣</a></div>'
    +'<p class="note">'+esc(C.redflags.rule)+'</p>';
 }
@@ -456,18 +457,35 @@ function checkinBody(){
 }
 
 /* ---------- red flag rule ---------- */
+function redChip(id){
+  var f=null;
+  (C.redChips||[]).forEach(function(c){ if(c.id===id) f=c; });
+  return f;
+}
 function needsCheck(log){
   if(!log || !log.sym) return false;
-  var has=function(id){ return log.sym.indexOf(id)>=0; };
-  return has('chest') && (has('palp') || has('onesided'));
+  var hit=false;
+  log.sym.forEach(function(id){ if(redChip(id)) hit=true; });
+  return hit;
 }
-function redAlert(){
-  openSheet('<div class="sheet-head"><h2>وقفي لحظة</h2><button class="iconbtn" data-action="close">✕</button></div>'
-   +'<div class="card emergency" style="margin-top:6px"><b>ألم صدر مع خفقان أو تنميل في ناحية واحدة</b>'
-   +'<p>دي أعراض محتاجة فحص، مش حاجة تتفسّر بالفايبروميالجيا. الفايبروميالجيا مش تصريح تفسّري بيه كل عرض جديد.</p>'
-   +'<a class="btn rose" href="tel:123">اتصلي بالإسعاف ١٢٣</a>'
-   +'<p class="tiny" style="margin-top:10px">لو الأعراض خفيفة وبتعدي، اتصلي بدكتورك النهارده. لو في ضيق نفس، عرق بارد، أو إحساس إنك هتغمي عليكي، متستنيش.</p></div>'
-   +'<button class="btn alt" data-action="close">فهمت</button>');
+function redAlert(id){
+  var c=redChip(id) || C.redChips[0];
+  var urgent=(c.level==='urgent');
+  var body='<div class="card emergency" style="margin-top:6px"><b>'+esc(c.head||c.label)+'</b>'
+   +'<p>'+esc(c.msg)+'</p>'
+   +'<p class="tiny" style="margin-top:8px"><b>'+esc(C.redflags.disclaimer)+'</b></p>'
+   +'<a class="btn rose" href="tel:123" style="margin-top:10px">اتصلي بالإسعاف ١٢٣</a>'
+   +'<p class="tiny" style="margin-top:10px">'+esc(urgent
+      ? 'لو الأعراض خفيفة وبتعدي، اتصلي بدكتورك النهارده واشرحي العَرَض زي ما هو. متستنيش لحد ما يزيد.'
+      : 'لو الأعراض بتتكرر، اكتبيها في ورقة وورّيها للدكتور، واطلبي رسم قلب.')+'</p></div>'
+   +'<p class="note">'+esc(C.redflags.rule)+'</p>'
+   +'<button class="btn alt" data-action="back-checkin">رجوع للتسجيل</button>'
+   +'<button class="btn alt" data-action="close" style="margin-top:8px">فهمت</button>';
+  openSheet('<div class="sheet-head"><h2>وقفي لحظة</h2><button class="iconbtn" data-action="close">✕</button></div>'+body);
+}
+function backToCheckin(){
+  if(!draft) draft={pain:5,energy:3,sleep:7,mood:3,flare:false,sym:[],note:''};
+  openSheet('<div class="sheet-head"><h2>تسجيل النهارده</h2><button class="iconbtn" data-action="close">✕</button></div>'+checkinBody());
 }
 
 /* ---------- events ---------- */
@@ -489,12 +507,15 @@ document.addEventListener('click',function(e){
   if(a==='close'){ closeSheet(); return; }
   if(a==='pain'||a==='energy'||a==='mood'){ draft[a]=+el.getAttribute('data-v'); $('#sheet').innerHTML='<div class="sheet-head"><h2>تسجيل النهارده</h2><button class="iconbtn" data-action="close">✕</button></div>'+checkinBody(); return; }
   if(a==='sleep+'||a==='sleep-'){ draft.sleep=Math.min(14,Math.max(0,draft.sleep+(a==='sleep+'?0.5:-0.5))); $('#sleepv').textContent=draft.sleep; return; }
-  if(a==='sym'){ var id=el.getAttribute('data-id'); var i=draft.sym.indexOf(id); if(i>=0) draft.sym.splice(i,1); else draft.sym.push(id); el.setAttribute('aria-pressed', i<0?'true':'false'); return; }
+  if(a==='sym'){ var id=el.getAttribute('data-id');
+    if(redChip(id)){ redAlert(id); return; }
+    var i=draft.sym.indexOf(id); if(i>=0) draft.sym.splice(i,1); else draft.sym.push(id); el.setAttribute('aria-pressed', i<0?'true':'false'); return; }
+  if(a==='back-checkin'){ backToCheckin(); return; }
   if(a==='save-log'){
     draft.note=($('#notev')||{}).value||'';
     draft.flare=!!($('#flarechk')&&$('#flarechk').checked);
-    st.logs[todayKey()]=draft; save(); closeSheet();
-    if(needsCheck(draft)){ redAlert(); } else { toast('اتسجل ✓'); }
+    if(needsCheck(draft)){ var bad=null; draft.sym.forEach(function(x){ if(redChip(x)) bad=x; }); redAlert(bad); return; }
+    st.logs[todayKey()]=draft; save(); closeSheet(); toast('اتسجل ✓');
     render(); return;
   }
   if(a==='theme'){ st.settings=st.settings||{}; st.settings.theme=el.getAttribute('data-theme'); save(); applyTheme(st.settings.theme); render(); return; }
