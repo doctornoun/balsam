@@ -57,7 +57,9 @@ function verifyCode(code){
 /* ---------- auth ---------- */
 function isCustomer(){ return st.auth && st.auth.role==='customer'; }
 function isAdmin(){ return st.auth && st.auth.role==='admin'; }
-function subActive(){ return isCustomer() && st.auth.exp && Date.now() < st.auth.exp; }
+function gateOpen(k){ return !!(window.BalsamAuth && BalsamAuth.hasGate && BalsamAuth.hasGate(k)); }
+function subActive(){ return gateOpen('followup') || (isCustomer() && st.auth.exp && Date.now() < st.auth.exp); }
+function nutritionOpen(){ return gateOpen('nutrition') || gateOpen('followup') || subActive(); }
 function adminCode(){ return st.settings.adminCode || ADMIN_DEFAULT; }
 
 function unlock(name, code){
@@ -115,6 +117,13 @@ function render(){
   else if(view==='support'){ html=renderSupport(sub,sub2); }
   else if(view==='game'){ html=renderGame(sub); }
   else if(view==='mine'){ html=renderMine(); }
+  else if(view==='follow'){ html=renderFollow(); }
+  else if(view==='move'){ html=renderMove(); }
+  else if(view==='nutrition'){ html=renderNutrition(); }
+  else if(view==='show'){ html=renderShow(); }
+  else if(view==='notes'){ html=renderNotes(); }
+  else if(view==='remind'){ html=renderRemind(); }
+  else if(view==='comfort'){ html=renderComfort(); }
   else { html=renderToday(); }
   if(typeof stopGame==='function') stopGame();
   $('#view').innerHTML='<div class="view">'+html+'</div>';
@@ -126,26 +135,81 @@ function render(){
   });
   window.scrollTo(0,0);
   bindView();
+  selIdx=0; paintSel(false);
   var mm=document.getElementById('mini');
   if(mm && !mm.hidden && location.hash.indexOf('support/sounds')>=0){ setTimeout(keepTimerVisible,150); }
 }
 
+
+/* ---------- أيقونات SVG ---------- */
+var ICONS={
+  play:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5.6v12.8L19 12z"/></svg>',
+  hands:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13V6.5a1.5 1.5 0 0 1 3 0V12"/><path d="M10 11V5.5a1.5 1.5 0 0 1 3 0V12"/><path d="M13 12V7a1.5 1.5 0 0 1 3 0v6"/><path d="M16 11.5V9a1.5 1.5 0 0 1 3 0v5a7 7 0 0 1-7 7h-1.6a5 5 0 0 1-4.2-2.3L4 15.2a1.6 1.6 0 0 1 2.4-2.1l1.6 1.6"/></svg>',
+  heart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.4-7-9.4A3.9 3.9 0 0 1 12 7a3.9 3.9 0 0 1 7 3.6c0 5-7 9.4-7 9.4z"/></svg>',
+  note:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h7M9 16h5"/></svg>',
+  bell:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 15V10a6 6 0 1 0-12 0v5l-1.6 2.4h15.2z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+  leaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14 1 9-4 15-11 15"/><path d="M5 19c3-5 6-7 10-8"/></svg>',
+  bowl:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><path d="M4.5 12a7.5 7.5 0 0 0 15 0"/><path d="M9 8c0-1.5 1-2.5 3-3"/></svg>',
+  bulb:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17h6"/><path d="M10 20h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9V17h7v-3.1A6 6 0 0 0 12 3z"/></svg>',
+  grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.6"/></svg>',
+  flask:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v6L5.5 18a2 2 0 0 0 1.8 3h9.4a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7.5 15h9"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4 3 20h18z"/><path d="M12 10v4.5"/><path d="M12 17.5h.01"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 5 6v6c0 4.5 3 7.7 7 9 4-1.3 7-4.5 7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  building:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V6l7-3 7 3v15"/><path d="M9 21v-5h6v5"/><path d="M9 9h.01M12 9h.01M15 9h.01M9 12h.01M12 12h.01M15 12h.01"/></svg>',
+  headphones:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="2.5" y="14" width="4.5" height="6" rx="2"/><rect x="17" y="14" width="4.5" height="6" rx="2"/></svg>',
+  wind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9a3 3 0 1 0-3-3"/><path d="M3 12h13a3 3 0 1 1-3 3"/><path d="M3 16h6"/></svg>',
+  beads:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="4" r="1.6"/><circle cx="18" cy="7" r="1.3"/><circle cx="20" cy="13" r="1.3"/><circle cx="17" cy="18" r="1.3"/><circle cx="10" cy="20" r="1.3"/><circle cx="5" cy="17" r="1.3"/><circle cx="4" cy="11" r="1.3"/><circle cx="7" cy="6" r="1.3"/></svg>',
+  bubbles:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="9" r="4.2"/><circle cx="17" cy="15" r="3"/><circle cx="8" cy="18" r="2"/></svg>',
+  hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 11V6a1.5 1.5 0 0 1 3 0v5"/><path d="M11 11V5a1.5 1.5 0 0 1 3 0v6"/><path d="M14 11V7a1.5 1.5 0 0 1 3 0v7a6 6 0 0 1-6 6h-1a4 4 0 0 1-3.3-1.7L4 14.6a1.6 1.6 0 0 1 2.4-2l1.6 1.6"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg>',
+  battery:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="16" height="10" rx="3"/><path d="M21 10.5v3"/><path d="M6 11v2M9.5 11v2"/></svg>',
+  chart:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7.5 15l3.5-4 3 2.5 4.5-6"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>',
+  cloud:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4 4 0 0 1-.4-8 5.5 5.5 0 0 1 10.6 1.3A3.5 3.5 0 0 1 17 18z"/></svg>'
+};
+var EMO={'🔒':'lock','🎬':'play','🤝':'hands','🫶':'heart','📝':'note','⏰':'bell','🌿':'leaf','🍽':'bowl','💡':'bulb','🧩':'grid','👁':'eye','🧪':'flask','⚠️':'alert','🛡':'shield','🏥':'building','🎧':'headphones','🌬':'wind','📿':'beads','🫧':'bubbles','🖐':'hand','💗':'heart','🌙':'moon','🔋':'battery','📈':'chart','💭':'cloud'};
+function iconHtml(k){ var key=EMO[k]||k; return ICONS[key]||('<span>'+k+'</span>'); }
+
 /* ---------- shared bits ---------- */
 function payCard(){
   return '<div class="card pay">'
-   + '<div class="pill">🔒 مقفول للمشتركين</div>'
+   + '<div class="pill">🔒 محتوى ومتابعة للمشتركين</div>'
    + '<h2 style="margin-top:10px">'+esc(C.pay.offer)+'</h2>'
    + '<div class="price"><b>'+esc(C.pay.price)+'</b><span>'+esc(C.pay.per)+'</span><s>'+esc(C.pay.old)+'</s></div>'
-   + '<ul class="list check">'+C.pay.inside.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'
+   + '<div class="gal-label">الاشتراك شامل</div>'
+   + '<ul class="list check">'+(C.pay.includes||[]).map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'
+   + '<p class="sustain">✦ '+esc(C.pay.sustain||'دعم ومتابعة مستمرة')+'</p>'
    + '<a class="btn" href="'+waLink(C.pay.waText)+'" target="_blank" rel="noopener">اشترك على واتساب</a>'
    + '<button class="btn alt sm" style="width:100%;margin-top:10px" data-action="open-unlock">عندي كود بالفعل</button>'
-   + '<p class="tiny muted" style="margin-top:10px">التفعيل في النسخة دي تجريبي، وكل اللي بتسجليه بيتحفظ على تليفونك بس.</p>'
+   + '<p class="tiny muted" style="margin-top:10px">الكود بيوصلك من فريق نوفا ويلنس على واتساب بعد الاشتراك، وبيتقفل على أول موبايل يفعّله.</p>'
    + '</div>';
 }
 function waLink(text){ return 'https://wa.me/'+WA+'?text='+encodeURIComponent(text); }
-function lockBadge(){ return '<span class="lock">🔒</span>'; }
+function lockBadge(){ return '<span class="lock">'+iconHtml('lock')+'</span>'; }
 
 /* ---------- TODAY ---------- */
+function installBanner(){
+  var standalone=false;
+  try{ standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone; }catch(e){}
+  if(standalone) return '';
+  return '<div class="card art installbanner">'
+   + '<div class="gal-label">خطوة أولى</div>'
+   + '<h2>ثبّتي بلسم على موبايلك</h2>'
+   + '<p class="sub">زرار واحد، والتطبيق يبقى على الشاشة الرئيسية زي أي تطبيق.</p>'
+   + '<button class="btn" data-action="install">تثبيت التطبيق</button>'
+   + '</div>';
+}
+function subBanner(){
+  var msg='عايزة أشترك في المتابعة التوعوية من بلسم والمساندة النفسية — خصم ٥٠٪ بـ٢٥٠ جنيه، وعايزة أتواصل مع الفريق.';
+  return '<div class="card art subbanner">'
+   + '<div class="gal-label">عرض الاشتراك</div>'
+   + '<h2>الاشتراك في المتابعة التوعوية من بلسم والمساندة النفسية</h2>'
+   + '<div class="subprice"><b>250</b><span>جنيه للاشتراك</span><s>500</s><i>خصم <bdi dir="ltr">50%</bdi></i></div>'
+   + '<p class="sub">اضغطي للتحويل على واتساب عشان تتواصلي مع فريقنا.</p>'
+   + '<a class="btn wa" href="'+waLink(msg)+'" target="_blank" rel="noopener">تحويل على واتساب</a>'
+   + '</div>';
+}
 function renderToday(){
   var k=todayKey(), log=st.logs[k];
   var hour=new Date().getHours();
@@ -155,6 +219,8 @@ function renderToday(){
   var streak=0; var d=new Date();
   for(var i=0;i<400;i++){ var kk=todayKey(new Date(d.getTime()-i*86400000)); if(st.logs[kk]) streak++; else if(i>0) break; }
   var html='';
+  html+=installBanner();
+  html+=subBanner();
   html+='<h1>'+greet+esc(name)+'</h1>';
   html+='<p class="sub">'+esc(line)+'</p>';
   html+='<div class="card solid">';
@@ -170,6 +236,13 @@ function renderToday(){
   html+='</div>';
 
   html+='<div class="tiles">';
+  html+=tile('t-violet','لوحة العرض','إيه جوه بلسم وإزاي يساعدك','#/show','🎬');
+  html+=tile('t-rose','المتابعة','تغذية ودعم نفسي وتوعية','#/follow','🤝');
+  html+=tile('t-sky','طبطبة','كلمة حلوة على قد اليوم','#/comfort','🫶');
+  html+=tile('t-navy','نوت','ملاحظاتك محفوظة عندك','#/notes','📝');
+  html+=tile('t-turq','ذكرني','تذكير بدوا أو مية أو نوم','#/remind','⏰');
+  html+=tile('t-turq','حركة لطيفة','تمارين صغيرة تناسب الحالة','#/move','🌿');
+  html+=tile('t-gold','الأنظمة التغذوية','أكل عملي لأيامك','#/nutrition','🍽');
   html+=tile('t-sky','فايبروميالجيا','إيه اللي بيحصل في جسمك','#/learn/fm','💡');
   html+=tile('t-violet','أنواع وأنماط','مفيش تصنيف رسمي، بس في زوايا','#/learn/types','🧩');
   html+=tile('t-rose','أعراض خفية','اللي مش باين للناس','#/learn/symptoms','👁');
@@ -190,7 +263,7 @@ function renderToday(){
 }
 function tile(cls,t,s,to,ic){
   return '<button class="tile '+cls+'" data-action="go" data-to="'+to+'">'
-   + '<span class="ic">'+ic+'</span><span><b>'+esc(t)+'</b><span>'+esc(s)+'</span></span></button>';
+   + '<span class="ic">'+iconHtml(ic)+'</span><span><b>'+esc(t)+'</b><span>'+esc(s)+'</span></span></button>';
 }
 
 /* ---------- LEARN ---------- */
@@ -215,6 +288,8 @@ function renderLearn(sub){
   if(sub==='labs') return renderLabs();
   var html='<h1>أفهم</h1><p class="sub">المرض بكلام بسيط، من غير تهويل ولا تهوين.</p>';
   html+='<div class="tiles">';
+  html+=tile('t-turq','حركة لطيفة','تمارين وإطالة وخطة فلير','#/move','🌿');
+  html+=tile('t-gold','الأنظمة التغذوية','أنظمة أكل عملية','#/nutrition','🍽');
   html+=tile('t-sky','الفايبروميالجيا','إيه اللي بيحصل في جسمك','#/learn/fm','💡');
   html+=tile('t-violet','الأنواع','زوايا وصف الحالة','#/learn/types','🧩');
   html+=tile('t-rose','الأعراض','الظاهرة والخفية','#/learn/symptoms','👁');
@@ -288,6 +363,7 @@ function renderFood(){
     else { html+='<div class="card"><h3>'+esc(o.title)+'</h3>'+(o.intro?'<p class="tiny">'+esc(o.intro)+'</p>':'')+'<ul class="list">'+o.items.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'+(o.avoid?'<p class="note">'+esc(o.avoid)+'</p>':'')+'</div>'; }
   });
   if(locked) html+=payCard();
+  html+=followCard();
   html+='<p class="disclaim">'+esc(C.disclaimer)+'</p>';
   return html;
 }
@@ -358,6 +434,7 @@ function renderMine(){
     html+='<div class="card"><h2>مشتركة بالفعل؟</h2><p class="sub">دخلي اسمك والكود اللي وصلك على واتساب.</p><button class="btn" data-action="open-unlock">دخول بالكود</button></div>';
     html+=payCard();
   }
+  html+=followCard();
   html+='<div class="card"><h3>خلاصة أسبوعك</h3>'+weekSummary()+'</div>';
   html+='<div class="card tight"><div class="row between"><span class="tiny muted">دخول المسؤولة</span><button class="linkbtn" data-action="open-admin">دخول</button></div></div>';
   html+='<p class="disclaim">'+esc(C.disclaimer)+'</p>';
@@ -407,7 +484,8 @@ function renderAdmin(){
      +'</div></div>';
   }).join('');
   var html='<button class="linkbtn" data-action="back">→ رجوع</button><h1>لوحة التحكم</h1>';
-  html+='<div class="card solid"><h3>توليد كود لعميلة</h3><p class="tiny muted">اكتبي اسمها بالحروف اللاتينية (مثال: SARA). الكود بيطلع مرة واحدة وبيتسجل هنا.</p>'
+  html+='<div class="card" style="border:1.5px solid rgba(215,165,74,.5)"><b>ملاحظة مهمة</b><p class="tiny">أكواد بلسم بقت بتتولد من <b>لوحة نون</b> (noon-admin) على السيرفر، وهي اللي بتفتح المحتوى. المولّد اللي تحت قديم — لو ولّدتي بيه كود، مش هيفتح الأنظمة.</p></div>';
+  html+='<div class="card solid"><h3>توليد كود لعميلة (قديم)</h3><p class="tiny muted">اكتبي اسمها بالحروف اللاتينية (مثال: SARA). الكود بيطلع مرة واحدة وبيتسجل هنا.</p>'
    +'<input type="text" id="newlabel" placeholder="SARA" dir="ltr" autocapitalize="characters" style="margin-bottom:10px">'
    +'<button class="btn violet" data-action="gen">توليد كود</button>'
    +'<div id="genout" class="tiny" style="margin-top:10px"></div></div>';
@@ -488,6 +566,276 @@ function backToCheckin(){
   openSheet('<div class="sheet-head"><h2>تسجيل النهارده</h2><button class="iconbtn" data-action="close">✕</button></div>'+checkinBody());
 }
 
+
+/* ---------- بلوك المتابعة ---------- */
+function followMsg(n,a,c){
+  n=String(n||'').trim(); a=String(a||'').trim(); c=String(c||'فايبروميالجيا').trim();
+  return 'السلام عليكم، أنا '+(n||'—')+'، سني '+(a||'—')+' سنة، حالتي: '+c+'، وعايزة أشترك في المتابعة.';
+}
+function followLink(){
+  var n=($('#fname')||{}).value||'';
+  var a=($('#fage')||{}).value||'';
+  var c=($('#fcond')||{}).value||'فايبروميالجيا';
+  return waLink(followMsg(n,a,c));
+}
+window.BalsamFollowLink=function(n,a,c){ return waLink(followMsg(n,a,c)); };
+
+function followCard(){
+  var items=C.follow.items.map(function(it){
+    return '<div class="fitem">'
+      + '<b>'+esc(it.t)+'</b>'
+      + '<span>'+esc(it.d)+'</span>'
+      + (it.badge? '<span class="fbadge">'+esc(it.badge)+'</span>' : '')
+      + '</div>';
+  }).join('');
+  var html='<div class="card art follow">'
+   + '<div class="gal-label">'+esc(C.follow.title)+'</div>'
+   + '<h2>متابعة على واتساب</h2>'
+   + '<p class="sub">'+esc(C.follow.lead)+'</p>'
+   + '<div class="flist">'+items+'</div>'
+   + '<p class="tiny muted" style="margin-top:12px">'+esc(C.follow.note)+'</p>'
+   + '<div class="fform">'
+   +   '<label>'+esc(C.follow.form.name)+'<input type="text" id="fname" placeholder="اسمك" autocomplete="name"></label>'
+   +   '<label>'+esc(C.follow.form.age)+'<input type="text" id="fage" inputmode="numeric" placeholder="مثال: 32"></label>'
+   + '</div>'
+   + '<div class="fform" style="margin-top:10px"><label style="width:100%">'+esc(C.follow.form.cond)
+   +   '<select id="fcond"><option>فايبروميالجيا</option><option>سمنة</option><option>نحافة</option></select></label></div>'
+   + '<a class="btn wa" id="followBtn" data-action="follow-go" href="'+followLink()+'" target="_blank" rel="noopener">'+esc(C.follow.form.cta)+'</a>'
+   + '<p class="tiny muted" style="margin-top:8px">الرسالة بتوصل على 01060713242 — ابعتيها وإحنا نرد عليك.</p>'
+   + '</div>';
+  return html;
+}
+function renderFollow(){
+  var html='<button class="linkbtn" data-action="back">→ رجوع</button>';
+  html+='<h1>المتابعة</h1><p class="sub">تغذية، وتفريغ نفسي، وتوعية — مع فريق نوفا ويلنس.</p>';
+  html+=followCard();
+  html+=payCard();
+  html+='<p class="disclaim">'+esc(C.disclaimer)+'</p>';
+  return html;
+}
+
+/* ---------- حركة لطيفة ---------- */
+function renderMove(){
+  var html='<button class="linkbtn" data-action="back">→ رجوع</button>';
+  html+='<h1>'+esc(C.exercises.title)+'</h1><p class="sub">'+esc(C.exercises.lead)+'</p>';
+  html+='<div class="card art"><div class="gal-label">ليه الحركة؟</div><p>'+esc(C.exercises.why)+'</p></div>';
+  html+='<div class="card"><h3 style="margin-top:0">قبل ما تبدأي</h3><ul class="list check">'+C.exercises.rules.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+  C.exercises.sessions.forEach(function(se){
+    html+='<div class="card move">'
+     + '<div class="row between"><b>'+esc(se.n)+'</b><span class="pill">'+esc(se.t)+'</span></div>'
+     + '<p class="tiny muted" style="margin-top:4px">'+esc(se.d)+'</p>'
+     + '<ol class="steps">'+se.steps.map(function(st){return '<li>'+esc(st)+'</li>';}).join('')+'</ol>'
+     + (se.note? '<p class="tiny muted">'+esc(se.note)+'</p>':'')
+     + '</div>';
+  });
+  html+='<div class="card emergency"><b>وقفي فورًا لو</b><ul class="list">'+C.exercises.safety.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>';
+  html+='<div class="card"><h3 style="margin-top:0">المصادر</h3><ul class="src">'+C.exercises.sources.map(function(s){
+    return '<li><a href="'+esc(s.u)+'" target="_blank" rel="noopener">'+esc(s.n)+'</a></li>';
+  }).join('')+'</ul></div>';
+  html+='<p class="disclaim">'+esc(C.disclaimer)+'</p>';
+  return html;
+}
+
+/* ---------- الأنظمة التغذوية ---------- */
+function renderNutrition(){
+  var open=nutritionOpen();
+  var html='<button class="linkbtn" data-action="back">→ رجوع</button>';
+  html+='<h1>'+esc(C.nutrition.title)+'</h1><p class="sub">'+esc(C.nutrition.lead)+'</p>';
+  if(!open){
+    html+='<div class="card art lockcard"><div class="lockbig">🔒</div><h2>الأنظمة مقفولة بكود</h2>'
+     + '<p class="sub">الأنظمة التغذوية الكاملة بتتفتح بكود بيوصلك من فريق نوفا ويلنس بعد الاشتراك.</p>'
+     + '<button class="btn" data-action="open-unlock">عندي كود</button>'
+     + '<a class="btn alt" style="margin-top:10px" href="'+waLink('عايزة أشترك في المتابعة وأخد كود الأنظمة التغذوية')+'" target="_blank" rel="noopener">عايزة كود — كلّمي واتساب</a>'
+     + '</div>';
+    html+='<div class="gal-label">نظرة سريعة</div>';
+    C.nutrition.systems.forEach(function(sy){
+      html+='<div class="card tight"><div class="row between"><b>'+esc(sy.n)+'</b><span class="lock">'+iconHtml('lock')+'</span></div><div class="tiny muted">'+esc(sy.for)+'</div></div>';
+    });
+  } else {
+    C.nutrition.systems.forEach(function(sy){
+      html+='<div class="card art nut"><div class="gal-label">نظام</div><h2>'+esc(sy.n)+'</h2>'
+       + '<p class="tiny muted">'+esc(sy.for)+'</p>'
+       + '<h4>الأساسيات</h4><ul class="list check">'+sy.principles.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'
+       + '<h4>يوم نموذجي</h4>'+Object.keys(sy.day).map(function(k){return '<div class="testrow"><b>'+esc(k)+'</b><span>'+esc(sy.day[k])+'</span></div>';}).join('')
+       + (sy.note? '<p class="note" style="margin-top:10px">'+esc(sy.note)+'</p>':'')
+       + '</div>';
+    });
+    html+='<div class="card"><h3 style="margin-top:0">المصادر</h3><ul class="src">'+C.nutrition.sources.map(function(s){
+      return '<li><a href="'+esc(s.u)+'" target="_blank" rel="noopener">'+esc(s.n)+'</a></li>';
+    }).join('')+'</ul><p class="note" style="margin-top:10px">'+esc(C.nutrition.note)+'</p></div>';
+  }
+  html+='<p class="disclaim">'+esc(C.disclaimer)+'</p>';
+  return html;
+}
+
+
+/* ---------- لوحة العرض ---------- */
+function renderShow(){
+  var cards=[
+    {t:"التوعية التغذوية", d:"تعرفي إيه اللي بيسند الطاقة والنوم والهضم، وإيه اللي بيتعبك في يومك.", w:"بتاكلي بوعي، مش بحساب.", to:"#/nutrition", ic:"🍽", cls:"t-gold"},
+    {t:"التوعية النفسية", d:"تفهمي إن الألم المزمن بيرفع القلق، وإن ده مش ضعف — وده أول خطوة تهدي.", w:"بتقللي الخوف اللي بيزوّد الألم.", to:"#/support/panic", ic:"🌬", cls:"t-violet"},
+    {t:"التوعية الشعورية", d:"تفريغ النفس الشعوري: تكتبي اللي جواك، وتعرفي تسمّي إحساسك.", w:"مشاعرك بتتسمّى، مش بتتخزن.", to:"#/notes", ic:"💭", cls:"t-rose"},
+    {t:"المتابعة مع الفريق", d:"متابعة تغذوية، وتفريغ نفسي، وتوعية — خطوة بخطوة على واتساب.", w:"مش لوحدك في الخطة.", to:"#/follow", ic:"🤝", cls:"t-turq"},
+    {t:"حركة لطيفة", d:"تمارين صغيرة وإطالة وخطة فلير، من غير ما تجهدي نفسك.", w:"جسمك بيتحرك بأمان.", to:"#/move", ic:"🌿", cls:"t-sky"},
+    {t:"أدوات اليوم الصعب", d:"أصوات تهدئة، تنفّس، تأريض، أذكار، وألعاب بسيطة.", w:"لما النوبة تيجي، عندك حاجة تعمليها.", to:"#/support", ic:"🎧", cls:"t-navy"},
+    {t:"متابعتي اليومية", d:"تسجيلي ألمك ونومك ومزاجك، وتشوفي أسبوعك بيتحسن إزاي.", w:"تشوفي تقدمك بعينك.", to:"#/mine", ic:"📈", cls:"t-gold"},
+    {t:"أفهم حالتي", d:"الفايبروميالجيا بكلام بسيط: إيه اللي بيحصل، والتحاليل، وعلامات متتجاهلهاش.", w:"فهمك للمرض بيقلل الخوف.", to:"#/learn", ic:"💡", cls:"t-sky"}
+  ];
+  var html='<button class="linkbtn" data-action="back">→ رجوع</button>';
+  html+='<h1>لوحة العرض</h1><p class="sub">كل حاجة جوه بلسم، وإزاي بتوصلك لهدفك: يوم أهدى وجسم مفهوم أكتر.</p>';
+  cards.forEach(function(c){
+    html+='<button class="tile showtile '+c.cls+'" data-action="go" data-to="'+c.to+'">'
+     + '<span class="ic">'+iconHtml(c.ic)+'</span>'
+     + '<span class="stx"><b>'+esc(c.t)+'</b><span>'+esc(c.d)+'</span><em>'+esc(c.w)+'</em></span>'
+     + '</button>';
+  });
+  html+='<div class="card art"><div class="gal-label">الهدف</div><p>إنك تعيشي يومك بهدوء أكتر، وتفهمي جسمك بدل ما تحاربيه — وإنك تلاقي حد جانبك لما تحتاجي.</p></div>';
+  html+='<p class="disclaim">'+esc(C.disclaimer)+'</p>';
+  return html;
+}
+
+/* ---------- نوت ---------- */
+function notesList(){ st.notes = st.notes || []; return st.notes; }
+function renderNotes(){
+  var list=notesList().slice().reverse().map(function(n){
+    return '<div class="noteitem"><div class="tiny muted">'+esc(n.date||'')+'</div><p>'+esc(n.text)+'</p>'
+     + '<button class="linkbtn danger" data-action="note-del" data-id="'+esc(n.id)+'">حذف</button></div>';
+  }).join('');
+  var html='<button class="linkbtn" data-action="back">→ رجوع</button>';
+  html+='<h1>نوت</h1><p class="sub">اكتبي أي حاجة — إحساس، وجع، فكرة، أو حاجة عايزة تقوليها لنفسك. بتتحفظ على تليفونك بس.</p>';
+  html+='<div class="card"><textarea id="notebox" placeholder="اكتبي هنا… مفيش حد هيقراها غيرك."></textarea>'
+   + '<button class="btn" style="margin-top:10px" data-action="note-add">احفظي الملاحظة</button></div>';
+  html+='<div class="gal-label">ملاحظاتك</div>'+(list||'<p class="empty">لسه مفيش ملاحظات. أول سطر بيفرق.</p>');
+  return html;
+}
+
+/* ---------- ذكرني ---------- */
+function reminders(){ st.reminders = st.reminders || []; return st.reminders; }
+function renderRemind(){
+  var types=[{id:'med',n:'دوا',ic:'💊'},{id:'water',n:'مية',ic:'💧'},{id:'sleep',n:'نوم',ic:'🌙'},{id:'move',n:'حركة',ic:'🌿'},{id:'mood',n:'تفريغ شعوري',ic:'💭'},{id:'appt',n:'موعد',ic:'📅'}];
+  var opts=types.map(function(t){return '<option value="'+t.id+'">'+t.ic+' '+t.n+'</option>';}).join('');
+  var list=reminders().map(function(r){
+    var ty=types.filter(function(t){return t.id===r.type;})[0]||{n:r.type,ic:'⏰'};
+    return '<div class="remrow"><b>'+ty.ic+' '+esc(ty.n)+'</b><span class="pill">'+esc(r.time)+'</span>'
+     + '<button class="linkbtn danger" data-action="rem-del" data-id="'+esc(r.id)+'">حذف</button></div>';
+  }).join('');
+  var html='<button class="linkbtn" data-action="back">→ رجوع</button>';
+  html+='<h1>ذكرني</h1><p class="sub">اختاري نوع التذكير ووقته، وأنا أفكرك — براحة، من غير زن.</p>';
+  html+='<div class="card"><div class="fform"><label>النوع<select id="rtype">'+opts+'</select></label>'
+   + '<label>الوقت<input type="time" id="rtime" value="09:00"></label></div>'
+   + '<button class="btn" style="margin-top:12px" data-action="rem-add">ضيفي التذكير</button>'
+   + '<p class="tiny muted" style="margin-top:10px">التذكير بيظهر وإنتي فاتحة التطبيق. لو قفلتيه، هتلاقيه مستنيك أول ما تفتحي.</p></div>';
+  html+='<div class="gal-label">تذكيراتك</div>'+(list||'<p class="empty">مفيش تذكيرات لسه.</p>');
+  html+='<div class="card tight"><div class="row between"><span class="tiny muted">إشعارات الموبايل</span><button class="linkbtn" data-action="notif-ask">اسمحي بالإشعارات</button></div></div>';
+  return html;
+}
+
+/* ---------- طبطبة ---------- */
+function renderComfort(){
+  var msg=C.comfort[Math.floor(Math.random()*C.comfort.length)];
+  var html='<button class="linkbtn" data-action="back">→ رجوع</button>';
+  html+='<h1>طبطبة</h1><p class="sub">كلمة حلوة على قد اليوم — مش نصيحة، ولا واجب.</p>';
+  html+='<div class="card art comfort"><div class="halo"></div><p class="bigmsg">'+esc(msg)+'</p></div>';
+  html+='<button class="btn alt" data-action="go" data-to="#/comfort">كلمة تانية</button>';
+  html+='<div class="card"><h3 style="margin-top:0">حاجات صغيرة بتطبطب</h3><div class="tiles">'
+   + tile('t-turq','أصوات تهدئة','مطر وبحر','#/support/sounds','🎧')
+   + tile('t-violet','تنفّس','٤-٧-٨','#/support/breath','🌬')
+   + tile('t-gold','أذكار','ومسبحة','#/support/adhkar','📿')
+   + tile('t-rose','ألعاب','فقاعات ورسم','#/support/games','🫧')
+   + '</div></div>';
+  return html;
+}
+
+/* ---------- gallery focus nav (TV-style) ---------- */
+var selIdx=0;
+function navItems(){ return $$('#view .tile, #view .snd-tile'); }
+function setSpot(el){
+  var sp=document.getElementById('spot'); if(!sp) return;
+  if(!el){ sp.style.opacity='0'; return; }
+  var r=el.getBoundingClientRect();
+  sp.style.opacity='1';
+  sp.style.transform='translate('+Math.round(r.left+r.width/2-260)+'px,'+Math.round(r.top+r.height/2-260)+'px)';
+}
+function paintSel(scroll){
+  var items=navItems();
+  if(!items.length){ setSpot(null); return; }
+  if(selIdx<0) selIdx=0; if(selIdx>=items.length) selIdx=items.length-1;
+  items.forEach(function(el,i){ el.classList.toggle('is-focus', i===selIdx); });
+  var el=items[selIdx];
+  if(scroll){ try{ el.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(e){} }
+  setSpot(el);
+}
+function moveSel(dx,dy){
+  var items=navItems(); if(!items.length) return;
+  var cur=items[selIdx]; if(!cur) return;
+  var cr=cur.getBoundingClientRect(), cx=cr.left+cr.width/2, cy=cr.top+cr.height/2;
+  var best=-1, bestScore=1e9;
+  items.forEach(function(el,i){
+    if(i===selIdx) return;
+    var r=el.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2;
+    var ddx=x-cx, ddy=y-cy;
+    if(dx && (dx>0? ddx<=4 : ddx>=-4)) return;
+    if(dy && (dy>0? ddy<=4 : ddy>=-4)) return;
+    var along=dx? Math.abs(ddx):Math.abs(ddy);
+    var perp=dx? Math.abs(ddy):Math.abs(ddx);
+    var sc=along+perp*2.2;
+    if(sc<bestScore){ bestScore=sc; best=i; }
+  });
+  if(best>=0){ selIdx=best; paintSel(true); }
+}
+document.addEventListener('keydown',function(e){
+  var tag=(e.target.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='textarea'||tag==='select') return;
+  var items=navItems(); if(!items.length) return;
+  if(e.key==='ArrowUp'){ e.preventDefault(); moveSel(0,-1); }
+  else if(e.key==='ArrowDown'){ e.preventDefault(); moveSel(0,1); }
+  else if(e.key==='ArrowLeft'){ e.preventDefault(); moveSel(-1,0); }
+  else if(e.key==='ArrowRight'){ e.preventDefault(); moveSel(1,0); }
+  else if(e.key==='Enter'||e.key===' '){ var el=items[selIdx]; if(el && document.activeElement!==el){ e.preventDefault(); el.click(); } }
+});
+document.addEventListener('input',function(e){
+  if(e.target && (e.target.id==='fname'||e.target.id==='fage'||e.target.id==='fcond')){
+    var b=document.getElementById('followBtn'); if(b) b.setAttribute('href', followLink());
+  }
+});
+window.addEventListener('scroll',function(){
+  var items=navItems(); if(items.length && items[selIdx]) setSpot(items[selIdx]);
+},{passive:true});
+
+/* ---------- reminders engine ---------- */
+function askNotif(){
+  if(!('Notification' in window)){ toast('المتصفح ده مش بيدعم الإشعارات'); return; }
+  Notification.requestPermission().then(function(p){ toast(p==='granted'?'تمام، هفكرك':'مفيش إذن — هخليها رسالة جوه التطبيق'); });
+}
+function remindTick(){
+  var now=new Date(); var hm=String(now.getHours()).padStart(2,'0')+':'+String(now.getMinutes()).padStart(2,'0');
+  var k=todayKey();
+  st.remFired=st.remFired||{};
+  (st.reminders||[]).forEach(function(r){
+    var key=k+'|'+r.id+'|'+r.time;
+    if(r.time===hm && !st.remFired[key]){
+      st.remFired[key]=1; save();
+      var types={med:'وقت الدوا 💊',water:'كوباية مية 💧',sleep:'وقت النوم 🌙',move:'حركة خفيفة 🌿',mood:'تفريغ شعوري 💭',appt:'عندك موعد 📅'};
+      var msg=types[r.type]||'تذكير ⏰';
+      toast(msg);
+      try{ if('Notification' in window && Notification.permission==='granted'){ new Notification('بلسم', {body:msg, icon:'icon-192.png'}); } }catch(e){}
+      if(navigator.vibrate) try{ navigator.vibrate(120); }catch(e){}
+    }
+  });
+}
+
+/* ---------- theme sheet ---------- */
+function themeSheet(){
+  var cur=(st.settings&&st.settings.theme)||'sky';
+  var sw=THEMES.map(function(t){
+    return '<button class="swatch" data-action="theme" data-theme="'+t.id+'" aria-pressed="'+(cur===t.id)+'">'
+      +'<span class="chip-preview sw-'+t.id+'"></span><span>'+esc(t.n)+'</span></button>';
+  }).join('');
+  openSheet('<div class="sheet-head"><h2>الثيم</h2><button class="iconbtn" data-action="close">✕</button></div>'
+   +'<p class="tiny muted">نفس الشكل، ألوان مختلفة. اختيارك بيتحفظ على تليفونك.</p>'
+   +'<div class="themes" style="margin-top:12px">'+sw+'</div>');
+}
+
 /* ---------- events ---------- */
 function bindView(){
   var bs=$('#bstart');
@@ -518,7 +866,7 @@ document.addEventListener('click',function(e){
     st.logs[todayKey()]=draft; save(); closeSheet(); toast('اتسجل ✓');
     render(); return;
   }
-  if(a==='theme'){ st.settings=st.settings||{}; st.settings.theme=el.getAttribute('data-theme'); save(); applyTheme(st.settings.theme); render(); return; }
+  if(a==='theme'){ st.settings=st.settings||{}; st.settings.theme=el.getAttribute('data-theme'); save(); applyTheme(st.settings.theme); closeSheet(); render(); toast('اتغير الثيم'); return; }
   if(a==='install'){ doInstall(); return; }
   if(a==='snd'){ var sid=el.getAttribute('data-id'); if(curSound && curSound.id===sid){ stopSound(); } else { playSound(sid); } go('#/support/sounds'); return; }
   if(a==='snd-stop'){ stopSound(); go('#/support/sounds'); return; }
@@ -530,6 +878,31 @@ document.addEventListener('click',function(e){
   if(a==='ts-target'){ var t4=tasbeehState(); t4.target=+el.getAttribute('data-n'); save(); render(); return; }
   if(a==='drw-color'){ if(window.__drw) window.__drw.ctx.strokeStyle=el.getAttribute('data-c'); return; }
   if(a==='drw-clear'){ if(window.__drw){ var dd=window.__drw; dd.ctx.clearRect(0,0,dd.W,dd.H); } return; }
+  if(a==='note-add'){
+    var box=$('#notebox'); var txt=box? box.value.trim():'';
+    if(!txt){ toast('اكتبي حاجة الأول'); return; }
+    st.notes=st.notes||[];
+    st.notes.push({id:'n'+Date.now(), text:txt, date:fmtDate(todayKey())});
+    save(); render(); toast('اتحفظت ✓'); return;
+  }
+  if(a==='note-del'){ var nid=el.getAttribute('data-id'); st.notes=(st.notes||[]).filter(function(n){return n.id!==nid;}); save(); render(); return; }
+  if(a==='rem-add'){
+    var rt=($('#rtype')||{}).value||'med'; var rm=($('#rtime')||{}).value||'09:00';
+    st.reminders=st.reminders||[];
+    st.reminders.push({id:'r'+Date.now(), type:rt, time:rm});
+    save(); render(); toast('هفكرك ✓'); return;
+  }
+  if(a==='rem-del'){ var rid=el.getAttribute('data-id'); st.reminders=(st.reminders||[]).filter(function(r){return r.id!==rid;}); save(); render(); return; }
+  if(a==='notif-ask'){ askNotif(); return; }
+  if(a==='theme-open'){ themeSheet(); return; }
+  if(a==='follow-go'){
+    var fn=(($('#fname')||{}).value||'').trim();
+    var fa=(($('#fage')||{}).value||'').trim();
+    if(!fn){ e.preventDefault(); toast('اكتبي اسمك الأول'); return; }
+    if(!fa || !/^[0-9]{1,3}$/.test(fa)){ e.preventDefault(); toast('اكتبي سنك بالأرقام'); return; }
+    el.setAttribute('href', followLink());
+    return;
+  }
   if(a==='paywall'){ go('#/mine'); return; }
   if(a==='open-unlock'){ unlockSheet(); return; }
   if(a==='open-admin'){ go('#/admin'); return; }
@@ -557,16 +930,30 @@ document.addEventListener('click',function(e){
 function unlockSheet(){
   openSheet('<div class="sheet-head"><h2>دخول بالكود</h2><button class="iconbtn" data-action="close">✕</button></div>'
    +'<div class="q"><label>اسمك</label><input type="text" id="uname" placeholder="اسمك"></div>'
-   +'<div class="q"><label>الكود</label><input type="text" id="ucode" dir="ltr" placeholder="BSM-XXXX-XXXX" autocapitalize="characters"></div>'
-   +'<button class="btn" id="unlockbtn">افتحي متابعتي</button>'
-   +'<p class="tiny muted" style="margin-top:10px">الكود بيوصلك على واتساب بعد تحويل الاشتراك.</p>');
+   +'<div class="q"><label>الكود</label><input type="text" id="ucode" dir="ltr" placeholder="XXXX-XXXX" autocapitalize="characters"></div>'
+   +'<button class="btn" id="unlockbtn">افتحي المحتوى</button>'
+   +'<p class="tiny muted" style="margin-top:10px">الكود بيوصلك من فريق نوفا ويلنس على واتساب بعد تحويل الاشتراك، وبيشتغل على موبايل واحد.</p>');
   $('#unlockbtn').onclick=function(){
     var n=($('#uname')||{}).value||''; var c=($('#ucode')||{}).value||'';
     if(!n.trim()){ toast('اكتبي اسمك'); return; }
-    unlock(n.trim(),c).then(function(r){
-      if(r.ok){ closeSheet(); toast('اتفتح ✓'); go('#/mine'); }
-      else toast(r.msg);
-    });
+    if(!c.trim()){ toast('اكتبي الكود'); return; }
+    var btn=$('#unlockbtn'); btn.disabled=true; btn.textContent='بنفتح…';
+    var finish=function(res){
+      btn.disabled=false; btn.textContent='افتحي المحتوى';
+      if(res && res.ok){
+        st.auth={role:'customer', name:n.trim(), code:res.code||c.trim().toUpperCase(), at:Date.now(), exp:Date.now()+30*86400000};
+        save(); closeSheet(); toast('اتفتح ✓'); go('#/nutrition');
+      } else if(res && res.offline){
+        toast('مفيش اتصال — جرّبي تاني');
+      } else {
+        toast((window.BalsamAuth && BalsamAuth.errorText)? BalsamAuth.errorText(res && res.error) : 'الكود مش صح');
+      }
+    };
+    if(window.BalsamAuth){
+      BalsamAuth.activate(c.trim()).then(finish, function(){ finish({offline:true}); });
+    } else {
+      unlock(n.trim(), c).then(function(r){ finish(r.ok? {ok:true, code:c.trim()} : {ok:false, error:'code_not_found'}); });
+    }
   };
 }
 var bTimer=null;
@@ -894,14 +1281,19 @@ function doInstall(){
 /* ---------- boot ---------- */
 document.addEventListener('DOMContentLoaded',function(){
   $('#btn-install-top').onclick=doInstall;
+  var bt=$('#btn-theme'); if(bt) bt.onclick=themeSheet;
   $('#btn-settings').onclick=function(){ go('#/settings'); };
   $$('.tabbar button').forEach(function(b){ b.onclick=function(){ go('#/'+b.getAttribute('data-view')); }; });
   applyTheme((st.settings&&st.settings.theme)||'sky');
   startMotiv();
+  setInterval(remindTick, 30000); remindTick();
   updateMini();
   if(location.search.indexOf('debug=1')>=0){ window.__motiv=showMotiv; }
   window.addEventListener('hashchange',render);
   render();
+  if(window.BalsamAuth && BalsamAuth.check){
+    try{ BalsamAuth.check().then(function(){ render(); }).catch(function(){}); }catch(e){}
+  }
   if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(function(){}); }
 });
 })();

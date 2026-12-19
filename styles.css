@@ -430,3 +430,178 @@ html[data-theme="mint"]{
 .drawcv{height:340px;background:var(--card-2)}
 .swatchdot{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);box-shadow:var(--shadow-sm);cursor:pointer}
 body.has-mini main{padding-bottom:calc(var(--tab-h) + 150px)}
+
+/* =====================================================================
+   v4 — «معرض بلسم»: إحساس لوحة فنية، تايلز كبيرة، فوكس واضح، حركة هادية
+   ===================================================================== */
+:root{
+  --focus:#f0b64a;
+  --art-shadow:0 16px 40px rgba(48,32,80,.14);
+  --art-shadow-2:0 26px 60px rgba(48,32,80,.26);
+  --glass:linear-gradient(180deg,rgba(255,255,255,.78),rgba(255,255,255,.6));
+}
+body{background:#e9f2fb}
+/* ---------- خلفية فنية ---------- */
+.bg{
+  background:
+    radial-gradient(900px 620px at 12% -6%, var(--bg-a) 0%, transparent 62%),
+    radial-gradient(760px 520px at 92% 8%, var(--bg-4) 0%, transparent 66%),
+    radial-gradient(680px 520px at 70% 100%, var(--bg-3) 0%, transparent 70%),
+    linear-gradient(168deg,var(--bg-1) 0%,var(--bg-2) 34%,var(--bg-3) 62%,var(--bg-5) 100%);
+}
+.bg .aurora{position:absolute;border-radius:50%;filter:blur(58px);opacity:.5;will-change:transform}
+.a1{width:340px;height:340px;background:var(--blob-1);top:-110px;right:-80px;animation:drift1 52s ease-in-out infinite alternate}
+.a2{width:300px;height:300px;background:var(--blob-2);top:36%;left:-120px;opacity:.42;animation:drift2 64s ease-in-out infinite alternate}
+.a3{width:320px;height:320px;background:var(--blob-3);bottom:2%;right:-100px;opacity:.4;animation:drift1 74s ease-in-out infinite alternate-reverse}
+@keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-46px,34px,0) scale(1.14)}}
+@keyframes drift2{from{transform:translate3d(0,0,0) scale(1.06)}to{transform:translate3d(38px,-30px,0) scale(1)}}
+.bg .grain{position:absolute;inset:0;opacity:.16;background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.5) 0 1px,transparent 1px 3px),repeating-linear-gradient(90deg,rgba(255,255,255,.4) 0 1px,transparent 1px 3px);mix-blend-mode:soft-light}
+#spot{position:fixed;top:0;left:0;width:520px;height:520px;border-radius:50%;pointer-events:none;z-index:-1;
+  background:radial-gradient(circle,rgba(255,214,140,.42) 0%,rgba(255,214,140,.16) 45%,rgba(255,214,140,0) 70%);
+  filter:blur(18px);opacity:0;transition:transform .55s cubic-bezier(.2,.8,.3,1),opacity .5s}
+/* ---------- الهيدر ---------- */
+.topbar{background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(255,255,255,.55));border-bottom:1px solid rgba(255,255,255,.75)}
+.brand svg{width:34px;height:34px;filter:drop-shadow(0 4px 8px rgba(60,40,90,.22))}
+.installbtn{
+  background:linear-gradient(135deg,#6f7cf0,#2fb9a3);font-size:14px;padding:0 12px;height:40px;
+  animation:glow 4.2s ease-in-out infinite;
+}
+@keyframes glow{0%,100%{box-shadow:0 6px 16px rgba(47,158,207,.28)}50%{box-shadow:0 10px 26px rgba(47,185,163,.46)}}
+.iconbtn{width:40px;height:40px;font-size:17px}
+/* ---------- عنوان الصفحة ---------- */
+h1{font-size:27px;letter-spacing:-.2px}
+h1::after{content:"";display:block;width:54px;height:3px;border-radius:3px;margin-top:8px;background:linear-gradient(90deg,var(--sky),var(--turq),transparent)}
+.gal-label{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:900;color:var(--muted);margin:2px 0 8px}
+.gal-label::before{content:"";width:20px;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--sky),var(--turq))}
+/* ---------- كروت ---------- */
+.card{
+  border-radius:24px;
+  background:var(--glass);
+  border:1px solid rgba(255,255,255,.78);
+  box-shadow:var(--art-shadow);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+}
+.card.art{position:relative;overflow:hidden}
+.card.art::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;top:-120px;left:-90px;
+  background:radial-gradient(circle,rgba(255,255,255,.65),transparent 68%);pointer-events:none}
+.card.art>*{position:relative}
+/* ---------- تايلز كبيرة (نظام المعرض) ---------- */
+.tiles{grid-template-columns:repeat(2,1fr);gap:14px}
+.tile{
+  min-height:148px;border-radius:26px;padding:16px 15px 15px;overflow:hidden;
+  border:1px solid rgba(255,255,255,.3);
+  box-shadow:var(--art-shadow),inset 0 1px 0 rgba(255,255,255,.3);
+  transition:transform .26s cubic-bezier(.2,.8,.3,1),box-shadow .26s,filter .26s;
+  will-change:transform;
+}
+.tile::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 85% at 16% 0%,rgba(255,255,255,.34),transparent 62%);pointer-events:none}
+.tile::after{content:"";position:absolute;inset:auto -30% -62% -30%;height:78%;background:radial-gradient(50% 50% at 50% 0%,rgba(255,255,255,.2),transparent 72%);pointer-events:none}
+.tile .ic{width:44px;height:44px;border-radius:15px;background:rgba(255,255,255,.26);display:grid;place-items:center;font-size:22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+.tile b{font-size:17.5px;letter-spacing:-.1px}
+.tile span{font-size:12.5px}
+.tile.is-focus,.tile:focus-visible{
+  transform:translateY(-4px) scale(1.035);
+  box-shadow:0 0 0 2px rgba(255,255,255,.95),0 0 0 6px var(--focus),var(--art-shadow-2);
+  outline:none;z-index:3;
+}
+/* كروت لوحة العرض */
+.showtile{width:100%;min-height:0;display:flex;gap:13px;align-items:flex-start;text-align:right;margin-bottom:12px;padding:16px}
+.showtile .stx{display:flex;flex-direction:column;gap:4px;flex:1}
+.showtile b{font-size:17px}
+.showtile span{font-size:13px;opacity:.95}
+.showtile em{font-style:normal;font-size:12.5px;margin-top:6px;background:rgba(255,255,255,.2);border-radius:11px;padding:5px 9px;align-self:flex-start}
+/* ---------- المتابعة ---------- */
+.flist{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.fitem{background:rgba(255,255,255,.66);border:1px solid rgba(255,255,255,.85);border-radius:18px;padding:13px 14px;display:flex;flex-direction:column;gap:4px}
+.fitem b{font-size:16px}
+.fitem span{font-size:13.5px;color:var(--ink);line-height:1.65}
+.fitem .fbadge{align-self:flex-start;margin-top:6px;background:linear-gradient(135deg,#6f7cf0,#2fb9a3);color:#fff;border-radius:999px;padding:4px 11px;font-size:12.5px;font-weight:900}
+.fform{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.fform label{flex:1 1 140px;display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:900;color:var(--muted)}
+.fform input,.fform select{width:100%;font-family:inherit;font-size:16px;color:var(--navy);border:1.5px solid rgba(47,158,207,.3);border-radius:14px;padding:12px;background:rgba(255,255,255,.94)}
+.btn.wa{background:linear-gradient(135deg,#3ec98a,#1f9d6b);box-shadow:0 10px 26px rgba(31,157,107,.3);margin-top:14px}
+.sustain{margin:12px 0 4px;font-weight:900;font-size:14px;color:var(--turq);background:rgba(47,185,163,.1);border-radius:14px;padding:9px 12px;text-align:center}
+/* ---------- حركة لطيفة ---------- */
+ol.steps{margin:10px 0 6px;padding-inline-start:22px}
+ol.steps li{margin-bottom:9px;font-size:15.5px;line-height:1.75}
+.card.move h4{margin:12px 0 4px;color:var(--sky-d);font-size:15px;font-weight:900}
+ul.src{list-style:none;margin:0;padding:0}
+ul.src li{padding:9px 0;border-bottom:1px dashed var(--dash);font-size:14px}
+ul.src li:last-child{border-bottom:0}
+ul.src a{color:var(--sky-d);font-weight:800;text-decoration:none}
+/* ---------- نوت / ذكرني ---------- */
+.noteitem{background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.85);border-radius:18px;padding:13px 15px;margin-bottom:10px}
+.noteitem p{margin:4px 0 8px;white-space:pre-wrap;font-size:15.5px;line-height:1.8}
+.linkbtn.danger{color:#c13f5e}
+.remrow{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.85);border-radius:16px;padding:12px 14px;margin-bottom:8px}
+.remrow .pill{margin-inline-start:auto}
+/* ---------- طبطبة ---------- */
+.card.comfort{position:relative;overflow:hidden;text-align:center;padding:38px 20px;background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,238,246,.82))}
+.card.comfort .halo{position:absolute;inset:-45%;background:radial-gradient(circle at 50% 50%,rgba(255,207,107,.4),transparent 60%);animation:breathe 10s ease-in-out infinite}
+.bigmsg{position:relative;margin:0;font-size:20px;font-weight:800;line-height:2}
+@keyframes breathe{0%,100%{transform:scale(1);opacity:.75}50%{transform:scale(1.14);opacity:1}}
+/* ---------- التثبيت ---------- */
+.installbanner{background:linear-gradient(160deg,rgba(255,255,255,.9),rgba(232,246,255,.86));border:1.5px solid rgba(111,124,240,.28)}
+.installbanner h2{margin:2px 0 4px}
+.installbanner .btn{margin-top:10px}
+/* ---------- دوك التابات ---------- */
+.tabbar{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));border-radius:22px;
+  background:rgba(255,255,255,.82);border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 -4px 26px rgba(48,32,80,.14);padding:7px 6px}
+.tabbar button{border-radius:16px;transition:transform .2s,color .2s,background .2s}
+.tabbar button[aria-current="true"]{background:linear-gradient(180deg,rgba(111,124,240,.16),rgba(47,185,163,.14));color:var(--sky-d);transform:translateY(-2px)}
+.tabbar button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+body{padding-bottom:calc(var(--tab-h) + 18px + env(safe-area-inset-bottom,0px))}
+/* ---------- أزرار أكبر ---------- */
+.btn{border-radius:18px;min-height:54px}
+.btn.sm{min-height:46px}
+.chip{border-radius:14px}
+/* ---------- ألوان إضافية ---------- */
+.t-plum{background:linear-gradient(140deg,#8d6bd8,#5f4bb5)}
+.t-sand{background:linear-gradient(140deg,#e6b878,#c98f4a)}
+@media (max-width:380px){
+  .brand span{font-size:20px}
+  .brand small{font-size:10.5px}
+  .installbtn{font-size:12.5px;padding:0 9px}
+  .tile{min-height:138px}
+  .tile b{font-size:16.5px}
+}
+@media (min-width:700px){
+  .tiles{grid-template-columns:repeat(3,1fr)}
+}
+
+.tile .ic svg,.showtile .ic svg{width:24px;height:24px;stroke:#fff}
+.tile .ic{color:#fff}
+
+/* كروت لوحة العرض: خلفية فاتحة ونص غامق للقراية */
+.showtile{background:linear-gradient(160deg,rgba(255,255,255,.92),rgba(255,255,255,.74));color:var(--navy);
+  border:1px solid rgba(255,255,255,.9);box-shadow:var(--art-shadow)}
+.showtile .ic{background:linear-gradient(140deg,#7b6ae6,#2fb9a3);color:#fff;box-shadow:0 8px 18px rgba(80,60,140,.22)}
+.showtile b{color:var(--navy)}
+.showtile span{color:var(--ink);opacity:1}
+.showtile em{background:rgba(111,124,240,.12);color:var(--sky-d);font-weight:800}
+.showtile.is-focus{box-shadow:0 0 0 2px #fff,0 0 0 6px var(--focus),var(--art-shadow-2)}
+.showtile.t-gold .ic{background:linear-gradient(140deg,#e8bd6d,#c89334)}
+.showtile.t-violet .ic{background:linear-gradient(140deg,#9a8ce8,#6b57cf)}
+.showtile.t-rose .ic{background:linear-gradient(140deg,#f39ab1,#d96684)}
+.showtile.t-turq .ic{background:linear-gradient(140deg,#4ecdb6,#1d9c8a)}
+.showtile.t-sky .ic{background:linear-gradient(140deg,#4fb2e0,#2286b8)}
+.showtile.t-navy .ic{background:linear-gradient(140deg,#3a6f92,#1d4a68)}
+.showtile.t-plum .ic{background:linear-gradient(140deg,#8d6bd8,#5f4bb5)}
+.lock svg{width:18px;height:18px;color:var(--muted)}
+.lockbig{display:grid;place-items:center;width:64px;height:64px;border-radius:22px;background:rgba(111,124,240,.12);margin:4px auto 10px}
+.lockbig svg{width:30px;height:30px;color:var(--sky-d)}
+
+/* لوحة مائية مولّدة (Gemini) كطبقة خلفية ناعمة */
+.bg .wash{position:absolute;inset:-6%;background:url('art-bg.jpg') center/cover no-repeat;opacity:.6;mix-blend-mode:multiply;filter:blur(1px) saturate(1.05);animation:washFloat 90s ease-in-out infinite alternate}
+@keyframes washFloat{from{transform:scale(1.02) translate3d(0,0,0)}to{transform:scale(1.09) translate3d(-1.5%,-1%,0)}}
+.card.comfort{background-image:linear-gradient(160deg,rgba(255,255,255,.9),rgba(255,238,246,.8)),url('art-bg.jpg');background-size:cover;background-position:center}
+
+/* ---------- بلوك الاشتراك في الرئيسية ---------- */
+.subbanner{background:linear-gradient(160deg,rgba(255,255,255,.95),rgba(233,240,255,.92));border:1.5px solid rgba(111,124,240,.3)}
+.subbanner h2{font-size:19px;line-height:1.55;margin:2px 0 10px}
+.subprice{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:4px 0 10px}
+.subprice b{font-size:40px;font-weight:900;color:#6b57cf;line-height:1}
+.subprice span{font-size:14px;font-weight:800;color:var(--muted)}
+.subprice s{font-size:16px;color:var(--muted)}
+.subprice i{font-style:normal;background:linear-gradient(135deg,#6f7cf0,#2fb9a3);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:900}
