@@ -237,7 +237,7 @@ function renderToday(){
 
   html+='<div class="tiles">';
   html+=tile('t-violet','لوحة العرض','إيه جوه بلسم وإزاي يساعدك','#/show','🎬');
-  html+=tile('t-rose','المتابعة','تغذية ودعم نفسي وتوعية','#/follow','🤝');
+  html+=tile('t-rose','المتابعة','التوعية التغذوية والدعم النفسي','#/follow','🤝');
   html+=tile('t-sky','طبطبة','كلمة حلوة على قد اليوم','#/comfort','🫶');
   html+=tile('t-navy','نوت','ملاحظاتك محفوظة عندك','#/notes','📝');
   html+=tile('t-turq','ذكرني','تذكير بدوا أو مية أو نوم','#/remind','⏰');
@@ -461,7 +461,7 @@ function renderSettings(){
   var html='<button class="linkbtn" data-action="back">→ رجوع</button><h1>الإعدادات</h1>';
   html+='<div class="card"><h3 style="margin-top:0">الثيمات</h3><p class="tiny muted">نفس الشكل، ألوان مختلفة. اختيارك بيتحفظ على تليفونك.</p><div class="themes">'+sw+'</div></div>';
   html+='<div class="card tight"><div class="row between"><b>تثبيت التطبيق</b><button class="btn sm" data-action="install">تثبيت</button></div></div>';
-  html+='<div class="card"><h3 style="margin-top:0">عن التطبيق</h3><p class="tiny">بلسم تطبيق توعية ودعم ومتابعة. المحتوى مبني على مصادر منشورة: NHS، NICE NG193 (٢٠٢١)، EULAR 2017، ومراجعات منشورة عن التغذية في الفايبروميالجيا.</p>'
+  html+='<div class="card"><h3 style="margin-top:0">عن التطبيق</h3><p class="tiny">بلسم تطبيق للتوعية والدعم والمتابعة. المحتوى مبني على مصادر منشورة: NHS، NICE NG193 (٢٠٢١)، EULAR 2017، ومراجعات منشورة عن التغذية في الفايبروميالجيا.</p>'
     +'<p class="disclaim" style="margin-top:8px">'+esc(C.disclaimer)+'</p></div>';
   html+='<div class="card tight"><div class="row between"><span class="tiny muted">دخول المسؤولة</span><button class="linkbtn" data-action="open-admin">دخول</button></div></div>';
   return html;
@@ -607,7 +607,7 @@ function followCard(){
 }
 function renderFollow(){
   var html='<button class="linkbtn" data-action="back">→ رجوع</button>';
-  html+='<h1>المتابعة</h1><p class="sub">تغذية، وتفريغ نفسي، وتوعية — مع فريق نوفا ويلنس.</p>';
+  html+='<h1>المتابعة</h1><p class="sub">مع فريق نوفا ويلنس — خطوات بسيطة على واتساب.</p>';
   html+=followCard();
   html+=payCard();
   html+='<p class="disclaim">'+esc(C.disclaimer)+'</p>';
@@ -675,7 +675,7 @@ function renderShow(){
     {t:"التوعية التغذوية", d:"تعرفي إيه اللي بيسند الطاقة والنوم والهضم، وإيه اللي بيتعبك في يومك.", w:"بتاكلي بوعي، مش بحساب.", to:"#/nutrition", ic:"🍽", cls:"t-gold"},
     {t:"التوعية النفسية", d:"تفهمي إن الألم المزمن بيرفع القلق، وإن ده مش ضعف — وده أول خطوة تهدي.", w:"بتقللي الخوف اللي بيزوّد الألم.", to:"#/support/panic", ic:"🌬", cls:"t-violet"},
     {t:"التوعية الشعورية", d:"تفريغ النفس الشعوري: تكتبي اللي جواك، وتعرفي تسمّي إحساسك.", w:"مشاعرك بتتسمّى، مش بتتخزن.", to:"#/notes", ic:"💭", cls:"t-rose"},
-    {t:"المتابعة مع الفريق", d:"متابعة تغذوية، وتفريغ نفسي، وتوعية — خطوة بخطوة على واتساب.", w:"مش لوحدك في الخطة.", to:"#/follow", ic:"🤝", cls:"t-turq"},
+    {t:"المتابعة مع الفريق", d:"متابعة تغذوية، وتفريغ النفس الشعوري، ومتابعة توعوية — خطوة بخطوة على واتساب.", w:"مش لوحدك في الخطة.", to:"#/follow", ic:"🤝", cls:"t-turq"},
     {t:"حركة لطيفة", d:"تمارين صغيرة وإطالة وخطة فلير، من غير ما تجهدي نفسك.", w:"جسمك بيتحرك بأمان.", to:"#/move", ic:"🌿", cls:"t-sky"},
     {t:"أدوات اليوم الصعب", d:"أصوات تهدئة، تنفّس، تأريض، أذكار، وألعاب بسيطة.", w:"لما النوبة تيجي، عندك حاجة تعمليها.", to:"#/support", ic:"🎧", cls:"t-navy"},
     {t:"متابعتي اليومية", d:"تسجيلي ألمك ونومك ومزاجك، وتشوفي أسبوعك بيتحسن إزاي.", w:"تشوفي تقدمك بعينك.", to:"#/mine", ic:"📈", cls:"t-gold"},

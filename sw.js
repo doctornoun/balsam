@@ -1,4 +1,4 @@
-const CACHE='balsam-v17';
+const CACHE='balsam-v18';
 const FILES=['./','./index.html','./styles.css','./app.js','./content.js','./balsam-auth.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./icon-maskable-512.png','./apple-touch-icon.png','./favicon.ico','./fonts/cairo.woff2','./sounds/rain.m4a','./sounds/sea.m4a','./sounds/fan.m4a','./sounds/white.m4a','./sounds/pink.m4a','./sounds/brown.m4a'];
 self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES).catch(()=>{}))); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
